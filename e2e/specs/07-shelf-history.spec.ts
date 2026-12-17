@@ -26,9 +26,7 @@ test.describe("Shelf history", () => {
 
     await openSection(page, "History");
     const history = checkHistory(page);
-    await expect(
-      history.getByRole("heading", { name: "Check history" }),
-    ).toBeVisible();
+    await expect(history).toBeVisible();
     const rows = history.getByRole("listitem");
     await expect(rows).toHaveCount(3);
     // Newest first: Empty, then Low, then Full.

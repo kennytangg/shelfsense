@@ -17,7 +17,7 @@ test.describe("Photo comparison", () => {
     await api.calibrate(shelf.id, "empty", { stocked: "full" });
   });
 
-  test("nothing is shown before the first check, and the first check says there is nothing earlier", async ({
+  test("comparison is not offered until there are two photos", async ({
     page,
   }) => {
     await page.goto(`/shelves/${shelf.id}`);
@@ -25,10 +25,11 @@ test.describe("Photo comparison", () => {
     await expect(comparison(page)).toHaveCount(0);
 
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
-    await openSection(page, "Compare with previous photo");
-    await expect(comparison(page)).toContainText(
-      "No earlier photo with this setup to compare yet.",
-    );
+    const offer = page.getByText("Compare with previous photo");
+    await expect(offer).toHaveCount(0);
+
+    await checkStock(page, shelf.id, SHELF_IMAGES.low);
+    await expect(offer).toBeVisible();
   });
 
   test("a new check shows before and after with the missing stock highlighted", async ({

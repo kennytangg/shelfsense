@@ -58,7 +58,7 @@ test.describe("Shelf zones", () => {
     await expect(cardRow("Bottom row")).toContainText("Empty");
     await expect(cardRow("Bottom row")).toContainText("0%");
     await expect(
-      page.getByRole("list", { name: "Restocking alerts" }),
+      page.getByRole("list", { name: "Alerts by shelf" }),
     ).toContainText("Two row shelf · Bottom row");
 
     await checkStock(page, id, SHELF_IMAGES.full);

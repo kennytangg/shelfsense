@@ -5,7 +5,8 @@ import { SHELF_IMAGES } from "../support/fixtures";
 
 const arrangement = (page: Page) =>
   page.getByRole("region", { name: "Product arrangement" });
-const problems = (page: Page) => page.getByRole("list", { name: "Problems" });
+const problems = (page: Page) =>
+  page.getByRole("list", { name: "Alerts by shelf" });
 
 test.describe("Misplaced items", () => {
   let api: ShelfApi;

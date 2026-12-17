@@ -55,7 +55,9 @@ test.describe("Shelf setup", () => {
     ).toBeVisible();
     await selectFixtureArea(page);
     await expect(save).toBeEnabled();
-    await page.getByRole("button", { name: "Remove stocked photo" }).click();
+    await page
+      .getByRole("button", { name: "Remove photo of the full shelf" })
+      .click();
     await expect(save).toBeDisabled();
     await expect(
       page.getByText("Add the full shelf photo to continue."),

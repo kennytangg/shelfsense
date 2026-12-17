@@ -23,7 +23,7 @@ test.describe("Restock workflow", () => {
 
     await page.goto("/");
     const alert = page
-      .getByRole("list", { name: "Restocking alerts" })
+      .getByRole("list", { name: "Alerts by shelf" })
       .getByRole("listitem")
       .filter({ hasText: "Restock shelf" });
     await expect(alert.locator("[data-slot=badge]")).toHaveText(

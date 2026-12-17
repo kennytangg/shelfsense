@@ -25,7 +25,7 @@ test("a rejected photo puts a Full shelf in Alerts until a valid photo", async (
   await api.check(shelf.id, "mismatchedFraming");
   // A stock filter narrows the shelf cards, never the alerts panel.
   await page.goto("/?status=Low");
-  const problems = page.getByRole("list", { name: "Problems" });
+  const problems = page.getByRole("list", { name: "Alerts by shelf" });
   await expect(problems).toContainText("Blurry shelf");
   await expect(problems).toContainText("Photo needs review");
   await page.goto(`/shelves/${shelf.id}`);
@@ -63,7 +63,7 @@ test.describe("Alerts left by earlier releases", () => {
 
     await page.goto("/");
     await expect(
-      page.getByRole("list", { name: "Restocking alerts" }),
+      page.getByRole("list", { name: "Alerts by shelf" }),
     ).toContainText("Reported shelf");
 
     await checkStock(page, shelf.id, SHELF_IMAGES.full);

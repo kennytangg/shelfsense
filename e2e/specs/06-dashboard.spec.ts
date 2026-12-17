@@ -114,7 +114,7 @@ test.describe("Dashboard", () => {
     );
     await expect(card.getByText(/Checked /)).toBeVisible();
     const alerts = page
-      .getByRole("list", { name: "Restocking alerts" })
+      .getByRole("list", { name: "Alerts by shelf" })
       .getByRole("listitem");
     await expect(alerts).toHaveCount(2);
     await expect(alerts.first()).toContainText("Zebra snacks");

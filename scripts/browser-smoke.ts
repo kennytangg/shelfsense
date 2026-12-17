@@ -296,7 +296,9 @@ async function main() {
     for (let n = 0; n < 5; n++) await page.keyboard.press("ArrowRight");
     for (let n = 0; n < 10; n++) await page.keyboard.press("ArrowDown");
     const save = page.getByRole("button", { name: "Save setup", exact: true });
-    await page.getByRole("button", { name: "Remove stocked photo" }).click();
+    await page
+      .getByRole("button", { name: "Remove photo of the full shelf" })
+      .click();
     await expect(save).toBeDisabled();
     await page
       .getByLabel("Fully stocked photo")
@@ -336,7 +338,9 @@ async function main() {
     await page.goto(`${base}/shelves/${id}/check`);
     await assertComparison();
     await expect(
-      page.getByText("Upload a current photo to update", { exact: false }),
+      page.getByText("Take it from the same spot as the empty photo.", {
+        exact: false,
+      }),
     ).toBeVisible();
     await page.getByLabel("Shelf photo").setInputFiles({
       name: "invalid.txt",
@@ -862,7 +866,9 @@ async function main() {
     const touchPage = await touchContext.newPage();
     await touchPage.goto(base + "/shelves/" + id + "/check");
     await expect(
-      touchPage.getByText("Upload a current photo to update", { exact: false }),
+      touchPage.getByText("Take it from the same spot as the empty photo.", {
+        exact: false,
+      }),
     ).toBeVisible();
     await touchPage.goto(base);
     await touchPage
@@ -985,9 +991,9 @@ async function main() {
     await expect(
       page.getByRole("link", { name: "Review product placement", exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByRole("list", { name: "Problems" })).toContainText(
-      "Possible misplaced items",
-    );
+    await expect(
+      page.getByRole("list", { name: "Alerts by shelf" }),
+    ).toContainText("Possible misplaced items");
     await page.goto(base + "/help");
     await expect(
       page.getByRole("heading", { name: "How to use ShelfSense", exact: true }),

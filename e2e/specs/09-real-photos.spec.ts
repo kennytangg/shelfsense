@@ -228,7 +228,7 @@ for (const j of JOURNEYS) {
       await expect.poll(badgeCount).toBe(baseline + 1);
       await page.goto("/");
       await expect(
-        page.getByRole("list", { name: "Restocking alerts" }),
+        page.getByRole("list", { name: "Alerts by shelf" }),
       ).toContainText(`Journey ${j.set}`);
       await page.goto(`/shelves/${id}`);
       await expect(
