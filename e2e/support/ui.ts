@@ -26,10 +26,33 @@ export const alertsPanel = (page: Page): Locator =>
 export const mainNavigation = (page: Page): Locator =>
   page.getByRole("navigation", { name: "Main navigation" });
 
-export const alertsBadge = (page: Page): Locator =>
-  mainNavigation(page)
-    .getByRole("link", { name: /^Alerts/ })
-    .locator("span.tabular-nums");
+/** How many zones currently have an open restocking alert. */
+export async function openAlerts(page: Page): Promise<number> {
+  const response = await page.request.get("/api/overview");
+  const { shelves } = (await response.json()) as {
+    shelves: { zones: { active_alert: unknown }[] }[];
+  };
+  return shelves.flatMap((s) => s.zones).filter((z) => z.active_alert).length;
+}
+
+/** History and the photo comparison are folded away until asked for. */
+export async function openSection(
+  page: Page,
+  title: "History" | "Compare with previous photo",
+) {
+  const summary = page.locator("summary").filter({ hasText: title });
+  const details = summary.locator("..");
+  await expect(summary).toBeVisible();
+  if ((await details.getAttribute("open")) === null) await summary.click();
+}
+
+/** Zone drawing is optional at setup, behind a link. */
+export async function openZoneEditor(page: Page) {
+  const split = page.getByRole("button", { name: /Split into zones/ });
+  const editor = page.getByRole("button", { name: "Split into rows" });
+  await expect(split.or(editor).first()).toBeVisible();
+  if (await split.isVisible()) await split.click();
+}
 
 /** Add a shelf through the form; ends on the setup page. */
 export async function addShelfViaForm(
@@ -49,6 +72,7 @@ export async function addShelfViaForm(
  * (arrow keys move, Shift+arrow resizes; each press is 1% of the image).
  */
 export async function selectFixtureArea(page: Page) {
+  await openZoneEditor(page);
   await page.getByRole("button", { name: "Use entire image" }).click();
   await page.getByRole("group", { name: /Shelf area selection/ }).focus();
   const widthSteps = Math.round((1 - FIXTURE_ROI.width) * 100);
@@ -89,6 +113,7 @@ export async function dragMonitoredArea(
   page: Page,
   area: { x: number; y: number; width: number; height: number },
 ) {
+  await openZoneEditor(page);
   const image = page.getByRole("img", {
     name: "Setup reference; draw the measurement region",
   });

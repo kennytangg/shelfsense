@@ -22,6 +22,9 @@ test.describe("Misplaced items", () => {
     page,
   }) => {
     await page.goto(`/shelves/${shelf.id}`);
+    await expect(arrangement(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Shelf actions" }).click();
+    await page.getByRole("menuitem", { name: "Misplaced items" }).click();
     const section = arrangement(page);
     await expect(section).toContainText("correctly arranged");
     await section
@@ -33,7 +36,7 @@ test.describe("Misplaced items", () => {
     await expect(section).toContainText("Not checked since");
 
     await api.check(shelf.id, "misplaced");
-    await page.reload();
+    await page.goto(`/shelves/${shelf.id}?arrangement=1`);
     await expect(section).toContainText("Possible misplaced items");
     await page.goto("/");
     await expect(problems(page)).toContainText("Cereal");
@@ -41,7 +44,7 @@ test.describe("Misplaced items", () => {
 
     await api.check(shelf.id, "full");
     await expect(problems(page)).toHaveCount(0, { timeout: 5000 });
-    await page.goto(`/shelves/${shelf.id}`);
+    await page.goto(`/shelves/${shelf.id}?arrangement=1`);
     await expect(section).toContainText("Matches the arrangement photo");
 
     await section
@@ -55,7 +58,7 @@ test.describe("Misplaced items", () => {
   test("a photo that is not fully stocked is refused as the arrangement", async ({
     page,
   }) => {
-    await page.goto(`/shelves/${shelf.id}`);
+    await page.goto(`/shelves/${shelf.id}?arrangement=1`);
     const section = arrangement(page);
     await section
       .getByLabel("Arrangement photo", { exact: true })

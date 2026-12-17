@@ -19,9 +19,10 @@ import { LoadError, Notice, OUTDATED_SETUP, Status } from "./shelf-ui";
 import { shelfPresentation } from "./shelf-presentation";
 import { needsRestocking } from "./shelf-summary";
 import { ShelfHistory } from "./shelf-history";
-import { ShelfZones } from "./shelf-zones";
+import { Disclosure, StockResult } from "./shelf-detail-sections";
 import { ShelfComparison } from "./shelf-comparison";
 import { ShelfArrangement } from "./shelf-arrangement";
+import { ShelfResultPhoto } from "./shelf-result-photo";
 
 const GENERIC_PHOTO_FAILURE =
   "The latest photo could not be checked. Retake it from the reference position with matching framing and lighting.";
@@ -38,10 +39,13 @@ const failureReasons = (shelf: Shelf) => [
 export function ShelfDetail({
   id,
   duplicate = false,
+  arrangement = false,
   photoId,
 }: {
   id: string;
   duplicate?: boolean;
+  /** Misplaced-item checking was opened from the menu or an alert. */
+  arrangement?: boolean;
   /** A photo picked from the history to compare with its predecessor. */
   photoId?: string;
 }) {
@@ -82,6 +86,11 @@ export function ShelfDetail({
               <DropdownMenuContent align="end">
                 <DropdownMenuItem asChild>
                   <Link href={`/shelves/${id}/setup`}>Change setup</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/shelves/${id}?arrangement=1`}>
+                    Misplaced items
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
@@ -144,12 +153,9 @@ export function ShelfDetail({
                 }
               />
             </div>
+            {shelf.current && <StockResult shelf={shelf} />}
             {shelf.current && (
-              <img
-                className="mx-auto block max-h-96 max-w-full rounded-lg object-contain"
-                src={shelf.current.input.url}
-                alt="Shelf photo from the latest valid check"
-              />
+              <ShelfResultPhoto shelfId={id} photo={shelf.current.input} />
             )}
             {!shelf.current && (
               <p>
@@ -159,10 +165,21 @@ export function ShelfDetail({
               </p>
             )}
           </Card>
-          <ShelfZones shelf={shelf} />
-          <ShelfComparison shelfId={id} photoId={photoId} />
-          <ShelfArrangement shelf={shelf} />
-          <ShelfHistory shelfId={id} />
+          {arrangement && <ShelfArrangement shelf={shelf} />}
+          {shelf.current && (
+            <Disclosure
+              key={photoId ?? "latest"}
+              title="Compare with previous photo"
+              open={!!photoId}
+            >
+              <ShelfComparison shelfId={id} photoId={photoId} />
+            </Disclosure>
+          )}
+          {(shelf.current || shelf.last_attempt_at) && (
+            <Disclosure title="History">
+              <ShelfHistory shelfId={id} />
+            </Disclosure>
+          )}
         </>
       )}
     </>

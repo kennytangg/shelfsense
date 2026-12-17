@@ -25,6 +25,7 @@ export function ShelfHeader({
             <MapPin className="shrink-0" size={14} aria-hidden="true" />{" "}
             {shelf.name !== title && `${shelf.name} · `}
             {shelf.location}
+            {shelf.category ? ` · ${shelf.category}` : ""}
             {shelf.demo ? " · Sample shelf" : ""}
           </p>
         )}

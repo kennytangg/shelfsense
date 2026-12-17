@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../support/test";
 import { ShelfApi, type ApiShelf } from "../support/api";
-import { alertsBadge } from "../support/ui";
+import { openAlerts } from "../support/ui";
 
 /** The acceptance target: an alert is visible within this long of analysis finishing. */
 const ALERT_DEADLINE_MS = 5000;
@@ -51,7 +51,7 @@ test.describe("Live alerts", () => {
     expect(elapsed).toBeLessThan(ALERT_DEADLINE_MS);
 
     await expect(alertsPanel(page)).toContainText("Cereal");
-    await expect(alertsBadge(page)).toContainText("1");
+    await expect.poll(() => openAlerts(page)).toBe(1);
     await expect(page.getByRole("article", { name: "Cereal" })).toHaveAttribute(
       "data-highlighted",
       "true",

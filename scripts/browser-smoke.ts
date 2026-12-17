@@ -246,6 +246,8 @@ async function main() {
           .png()
           .toBuffer(),
       });
+      const split = page.getByRole("button", { name: /Split into zones/ });
+      if (await split.isVisible()) await split.click();
       const selection = page.getByRole("group", {
         name: /Shelf area selection/,
       });
@@ -257,6 +259,8 @@ async function main() {
           return Math.abs(box.width / box.height - width / height);
         })
         .toBeLessThan(0.01);
+      // Opening the editor scrolls the page; the drag below uses viewport coordinates.
+      await selection.evaluate((e) => e.scrollIntoView({ block: "center" }));
       const imageBox = (await image.boundingBox())!,
         canvas = (await selection.boundingBox())!;
       expect(Math.abs(imageBox.x - canvas.x)).toBeLessThan(1);
@@ -519,8 +523,7 @@ async function main() {
     ).toBeVisible();
     await check("reference", "Empty");
     await page.goto(base);
-    await mainNav.getByRole("link", { name: /^Alerts/ }).click();
-    await expect(page).toHaveURL(base + "/#alerts");
+    await expect(mainNav.getByRole("link")).toHaveText(["Shelves", "Help"]);
     await page.reload();
     await expect(page.getByRole("article")).toHaveCount(1);
     await expect(
@@ -531,7 +534,7 @@ async function main() {
     await expect(page).toHaveURL(/\/setup$/);
     await page.goto(base + "/help");
     await expect(
-      page.getByRole("heading", { name: "Help", exact: true }),
+      page.getByRole("heading", { name: "How to use ShelfSense", exact: true }),
     ).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + "/shelves/" + id);
@@ -862,9 +865,9 @@ async function main() {
     await touchPage.goto(base);
     await touchPage
       .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: /^Alerts/ })
+      .getByRole("link", { name: "Help" })
       .tap();
-    await expect(touchPage).toHaveURL(base + "/#alerts");
+    await expect(touchPage).toHaveURL(base + "/help");
     await touchPage.route(/\/api\/overview$/, (route) =>
       route.fulfill({
         json: { last_analysis_at: null, shelves: layoutShelves },
@@ -985,14 +988,14 @@ async function main() {
     );
     await page.goto(base + "/help");
     await expect(
-      page.getByRole("heading", { name: "Help", exact: true }),
+      page.getByRole("heading", { name: "How to use ShelfSense", exact: true }),
     ).toBeVisible();
     await page.goto(base + "/shelves/" + id + "/check");
     await expect(
       page.getByRole("heading", { name: "Check stock", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/placement/i)).toHaveCount(0);
-    await page.goto(base + "/shelves/" + id);
+    await page.goto(base + "/shelves/" + id + "?arrangement=1");
     await expect(resultBadge(page)).toHaveText("Full");
     await expect(
       page.locator("#placement-setup, #placement-result"),
@@ -1047,7 +1050,7 @@ async function main() {
     await expect(
       page.getByRole("button", { name: "Shelf actions" }),
     ).toBeFocused();
-    await expect(page).toHaveURL(`${base}/shelves/${id}`);
+    await expect(page).toHaveURL(`${base}/shelves/${id}?arrangement=1`);
     await openDelete();
     await page
       .getByRole("alertdialog")

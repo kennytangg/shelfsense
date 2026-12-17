@@ -5,7 +5,7 @@ import { ShelfApi, type ApiShelf } from "../support/api";
 import { SHELF_IMAGES } from "../support/fixtures";
 import {
   addShelfViaForm,
-  alertsBadge,
+  openAlerts,
   resultBadge,
   selectFixtureArea,
   shelfIdFromUrl,
@@ -88,7 +88,7 @@ test.describe("Camera capture", () => {
       .click();
     await expect(page).toHaveURL(`/shelves/${id}`);
     await expect(resultBadge(page)).toHaveText("Low");
-    await expect(alertsBadge(page)).toContainText("1");
+    await expect.poll(() => openAlerts(page)).toBe(1);
   });
 
   test.describe("on the check page", () => {

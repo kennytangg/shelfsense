@@ -32,6 +32,12 @@ export function CalibrationForm({
   const [stocked, setStocked] = useState<File | null>(null);
   const [preview, setPreview] = useState(shelf.reference?.url || "");
   const [zones, setZones] = useState(() => initialZones(shelf));
+  // Most shelves need two photos and nothing else; zones open on request.
+  const [showZones, setShowZones] = useState(
+    () =>
+      zones.length > 1 ||
+      JSON.stringify(zones[0]?.roi) !== JSON.stringify(WHOLE_PHOTO),
+  );
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -70,17 +76,16 @@ export function CalibrationForm({
     },
   });
   return (
-    <div className="mt-6 grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+    <div
+      className={`mt-6 grid grid-cols-1 items-start gap-6 ${showZones ? "md:grid-cols-2" : "max-w-xl"}`}
+    >
       <Card
         role="region"
         className="workflow-panel min-w-0 gap-4 p-4 text-base leading-6 shadow-none"
       >
-        <h2 className="min-w-0 text-lg font-bold leading-6">
-          Empty shelf reference
-        </h2>
+        <h2 className="min-w-0 text-lg font-bold leading-6">1. Empty shelf</h2>
         <p className="text-sm leading-5 text-muted-foreground">
-          Make sure no people are in this photo. It is kept in full; photos from
-          stock checks are cropped to the zones you monitor.
+          A photo with nothing on the shelf and no people in view.
         </p>
         <FilePicker
           existingPreview={shelf.reference?.url}
@@ -90,10 +95,9 @@ export function CalibrationForm({
           prompt="Choose an empty reference photo"
           cameraFor="empty reference"
         />
-        <h3 className="text-base font-bold leading-6">Fully stocked photo</h3>
+        <h2 className="text-lg font-bold leading-6">2. Full shelf</h2>
         <p className="text-sm leading-5 text-muted-foreground">
-          Shows ShelfSense what full looks like for this shelf. Use the same
-          camera position.
+          The same shelf fully stocked, photographed from the same spot.
         </p>
         <FilePicker
           file={stocked}
@@ -113,15 +117,27 @@ export function CalibrationForm({
           </Button>
         )}
       </Card>
-      <ZoneEditor
-        preview={preview}
-        zones={zones}
-        onChange={(next) => {
-          setZones(next);
-          mutation.reset();
-        }}
-        disabled={mutation.isPending}
-      />
+      {showZones ? (
+        <ZoneEditor
+          preview={preview}
+          zones={zones}
+          onChange={(next) => {
+            setZones(next);
+            mutation.reset();
+          }}
+          disabled={mutation.isPending}
+        />
+      ) : (
+        <div>
+          <Button
+            variant="link"
+            className="min-h-11 px-0"
+            onClick={() => setShowZones(true)}
+          >
+            Split into zones (optional)
+          </Button>
+        </div>
+      )}
       <div className="col-span-full flex flex-col items-start gap-4 text-sm [&>button]:max-sm:w-full">
         {shelf.calibration_version > 0 && (
           <Notice>

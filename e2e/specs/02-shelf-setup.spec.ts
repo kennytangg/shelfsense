@@ -4,6 +4,7 @@ import {
   addShelfViaForm,
   resultBadge,
   selectFixtureArea,
+  openZoneEditor,
   shelfIdFromUrl,
 } from "../support/ui";
 
@@ -33,6 +34,7 @@ test.describe("Shelf setup", () => {
 
     await page.goto(`/shelves/${id}/setup`);
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
+    await openZoneEditor(page);
     await expect(
       page.getByRole("img", {
         name: "Setup reference; draw the measurement region",
@@ -41,11 +43,9 @@ test.describe("Shelf setup", () => {
     await selectFixtureArea(page);
     // Required fully stocked photo: shown with plain wording, removable.
     await expect(
-      page.getByRole("heading", { name: "Fully stocked photo" }),
+      page.getByRole("heading", { name: "2. Full shelf" }),
     ).toBeVisible();
-    await expect(
-      page.getByText("Shows ShelfSense what full looks like"),
-    ).toBeVisible();
+    await expect(page.getByText("The same shelf fully stocked")).toBeVisible();
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles(SHELF_IMAGES.full);

@@ -2,7 +2,12 @@ import sharp from "sharp";
 import { test, expect } from "../support/test";
 import { REAL_PHOTOS, SHELF_IMAGES } from "../support/fixtures";
 import { ShelfApi, type ApiShelf } from "../support/api";
-import { checkHistory, resultBadge, submitCheck } from "../support/ui";
+import {
+  checkHistory,
+  openSection,
+  resultBadge,
+  submitCheck,
+} from "../support/ui";
 
 const MEGABYTE = 1024 * 1024;
 
@@ -30,6 +35,7 @@ test.describe("Bad input", () => {
     expect(tasks.map((task) => [task.id, task.state])).toEqual([
       [taskId, "Open"],
     ]);
+    await openSection(page, "History");
     await expect(checkHistory(page).getByRole("listitem")).toHaveCount(checks);
   }
 

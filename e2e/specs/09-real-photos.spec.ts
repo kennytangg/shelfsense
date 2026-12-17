@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { test, expect } from "../support/test";
 import {
   addShelfViaForm,
-  alertsBadge,
+  openAlerts,
   dragMonitoredArea,
   resultBadge,
   shelfIdFromUrl,
@@ -209,10 +209,7 @@ for (const j of JOURNEYS) {
       const needsRestock = page.getByText("This shelf needs restocking.");
       // Other specs may leave alerts on other shelves, so compare to a baseline.
       const badgeCount = async () => {
-        const badge = alertsBadge(page);
-        return (await badge.count()) === 0
-          ? 0
-          : Number.parseInt((await badge.innerText()).trim(), 10);
+        return openAlerts(page);
       };
       const check = async (name: string, status: string) => {
         await submitCheck(page, id, file(name));

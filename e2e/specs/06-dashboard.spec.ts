@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../support/test";
 import { ShelfApi, type ApiShelf } from "../support/api";
 import {
-  alertsBadge,
+  openAlerts,
   alertsPanel,
   checkStock,
   mainNavigation,
@@ -120,33 +120,15 @@ test.describe("Dashboard", () => {
     await expect(alerts.last()).toContainText("Mango drinks");
   });
 
-  test("Alerts in the menu goes to the panel on the dashboard", async ({
+  test("the menu is just Shelves and Help; alerts live on the dashboard", async ({
     page,
   }) => {
-    await page.goto("/help");
-    await mainNavigation(page)
-      .getByRole("link", { name: /^Alerts/ })
-      .click();
-    await expect(page).toHaveURL("/#alerts");
-    await expect(alertsPanel(page)).toBeInViewport();
-    const current = mainNavigation(page).locator("a[aria-current=page]");
-    await expect(current).toHaveText(/^Alerts/);
-
-    await page.reload();
-    await expect(current).toHaveText(/^Alerts/);
-
-    await mainNavigation(page).getByRole("link", { name: "Shelves" }).click();
-    await expect(page).toHaveURL("/");
-    await expect(current).toHaveText("Shelves");
-
-    await mainNavigation(page)
-      .getByRole("link", { name: /^Alerts/ })
-      .click();
-    await expect(current).toHaveText(/^Alerts/);
-
-    await page.goBack();
-    await expect(page).toHaveURL("/");
-    await expect(current).toHaveText("Shelves");
+    await page.goto("/");
+    await expect(mainNavigation(page).getByRole("link")).toHaveText([
+      "Shelves",
+      "Help",
+    ]);
+    await expect(alertsPanel(page)).toBeVisible();
   });
 
   test("saved Alerts links open the dashboard", async ({ page }) => {
@@ -157,19 +139,17 @@ test.describe("Dashboard", () => {
     }
   });
 
-  test("Alerts badge counts open alerts and updates on resolve", async ({
-    page,
-  }) => {
+  test("an alert closes when a Full photo is checked", async ({ page }) => {
     await page.goto("/");
-    await expect(alertsBadge(page)).toHaveText(/^2/);
+    await expect.poll(() => openAlerts(page)).toBe(2);
     await checkStock(page, low.id, SHELF_IMAGES.full);
-    await expect(alertsBadge(page)).toHaveText(/^1/);
+    await expect.poll(() => openAlerts(page)).toBe(1);
     await page.goto("/");
     await expect(tile(page, "Full")).toHaveText("2Full");
 
     // With the last alert cleared the badge disappears.
     await checkStock(page, empty.id, SHELF_IMAGES.full);
-    await expect(alertsBadge(page)).toHaveCount(0);
+    await expect.poll(() => openAlerts(page)).toBe(0);
     await page.goto("/");
     await expect(alertsPanel(page)).toContainText("No shelves need attention.");
   });

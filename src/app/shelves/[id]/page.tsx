@@ -5,7 +5,12 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ setup?: string; duplicate?: string; photo?: string }>;
+  searchParams: Promise<{
+    setup?: string;
+    duplicate?: string;
+    photo?: string;
+    arrangement?: string;
+  }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -14,6 +19,7 @@ export default async function Page({
     <ShelfDetail
       id={id}
       duplicate={query.duplicate === "1"}
+      arrangement={query.arrangement === "1"}
       photoId={query.photo}
     />
   );

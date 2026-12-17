@@ -1,6 +1,6 @@
 import { test, expect } from "../support/test";
 import { ShelfApi } from "../support/api";
-import { checkHistory, checkStock } from "../support/ui";
+import { checkHistory, checkStock, openSection } from "../support/ui";
 import { SHELF_IMAGES } from "../support/fixtures";
 
 test.describe("Shelf history", () => {
@@ -19,6 +19,7 @@ test.describe("Shelf history", () => {
     await checkStock(page, shelf.id, SHELF_IMAGES.low);
     await checkStock(page, shelf.id, SHELF_IMAGES.empty);
 
+    await openSection(page, "History");
     const history = checkHistory(page);
     await expect(
       history.getByRole("heading", { name: "Check history" }),

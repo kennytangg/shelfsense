@@ -14,13 +14,31 @@ import { LoadError, Notice, OUTDATED_SETUP } from "./shelf-ui";
 import { FilePicker } from "./image-upload";
 import { ShelfHeader, WorkflowProgress } from "./workflow-navigation";
 import { CalibrationForm } from "./shelf-calibration";
+const SHELF_TYPES = [
+  "Grocery",
+  "Drinks",
+  "Snacks",
+  "Bakery",
+  "Fresh produce",
+  "Health and beauty",
+  "Pharmacy",
+  "Household",
+  "Clothing and shoes",
+  "Electronics",
+  "Other",
+];
 export function NewShelf() {
   const router = useRouter();
   const client = useQueryClient();
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
+  const [category, setCategory] = useState("");
   const mutation = useMutation({
-    mutationFn: () => api<Shelf>("/shelves", json({ name, location })),
+    mutationFn: () =>
+      api<Shelf>(
+        "/shelves",
+        json({ name, location, category: category || null }),
+      ),
     onSuccess: async (shelf) => {
       await client.invalidateQueries();
       router.push(`/shelves/${shelf.id}/setup`);
@@ -55,6 +73,19 @@ export function NewShelf() {
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
+        </Label>
+        <Label className="grid gap-2 text-base leading-6">
+          Shelf type (optional)
+          <select
+            className="min-h-11 w-full rounded-lg border bg-background px-3 text-base font-normal"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">Choose a type</option>
+            {SHELF_TYPES.map((type) => (
+              <option key={type}>{type}</option>
+            ))}
+          </select>
         </Label>
         {mutation.isError && <Notice error>{mutation.error.message}</Notice>}
         <div className="flex flex-wrap items-center gap-4 [&>button]:max-sm:w-full">

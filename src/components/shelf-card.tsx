@@ -12,7 +12,7 @@ function measurement(zone: OverviewZone) {
   const when = `Checked ${date(zone.checked_at)}`;
   return zone.percent_of_full === null
     ? when
-    : `${zone.percent_of_full}% of full · ${when}`;
+    : `${zone.percent_of_full}% stocked · ${when}`;
 }
 
 const badge = (zone: OverviewZone) =>
@@ -82,6 +82,7 @@ export function ShelfCard({ shelf, highlighted }: ShelfCardProps) {
           <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span>
             {shelf.location}
+            {shelf.category ? ` · ${shelf.category}` : ""}
             {shelf.demo ? " · Sample shelf" : ""}
           </span>
         </p>

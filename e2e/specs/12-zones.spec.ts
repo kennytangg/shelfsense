@@ -3,9 +3,10 @@ import { ShelfApi } from "../support/api";
 import { SHELF_IMAGES } from "../support/fixtures";
 import {
   addShelfViaForm,
-  alertsBadge,
+  openAlerts,
   checkStock,
   selectFixtureArea,
+  openZoneEditor,
   shelfIdFromUrl,
 } from "../support/ui";
 
@@ -33,14 +34,14 @@ test.describe("Shelf zones", () => {
 
     // This photo has stock on the top row only.
     await checkStock(page, id, SHELF_IMAGES.low);
-    const zones = page.getByRole("region", { name: "Zones" });
+    const zones = page.getByRole("list", { name: "Zones" });
     const row = (name: string) =>
       zones.getByRole("listitem").filter({ hasText: name });
     await expect(row("Row 1").locator("[data-slot=badge]")).toHaveText("Full");
     await expect(row("Bottom row").locator("[data-slot=badge]")).toHaveText(
       "Empty",
     );
-    await expect(alertsBadge(page)).toContainText("1");
+    await expect.poll(() => openAlerts(page)).toBe(1);
 
     const alerts = await new ShelfApi(request).alertsFor(id);
     expect(alerts).toHaveLength(1);
@@ -51,9 +52,9 @@ test.describe("Shelf zones", () => {
     const cardRow = (name: string) =>
       card.getByRole("listitem").filter({ hasText: name });
     await expect(cardRow("Row 1")).toContainText("Full");
-    await expect(cardRow("Row 1")).toContainText(/\d+% of full · Checked/);
+    await expect(cardRow("Row 1")).toContainText(/\d+% stocked · Checked/);
     await expect(cardRow("Bottom row")).toContainText("Empty");
-    await expect(cardRow("Bottom row")).toContainText("0% of full");
+    await expect(cardRow("Bottom row")).toContainText("0% stocked");
     await expect(
       page.getByRole("list", { name: "Restocking alerts" }),
     ).toContainText("Two row shelf · Bottom row");
@@ -62,12 +63,13 @@ test.describe("Shelf zones", () => {
     await expect(row("Bottom row").locator("[data-slot=badge]")).toHaveText(
       "Full",
     );
-    await expect(alertsBadge(page)).toHaveCount(0);
+    await expect.poll(() => openAlerts(page)).toBe(0);
   });
 
   test("overlapping zones are explained and not saved", async ({ page }) => {
     await addShelfViaForm(page, "Overlap shelf", "Aisle 3");
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
+    await openZoneEditor(page);
     await page.getByRole("button", { name: "Split into rows" }).click();
     // Grow Row 1 down into Row 2.
     await page.getByRole("radio", { name: "Edit Row 1 on the photo" }).check();

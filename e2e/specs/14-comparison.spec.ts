@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../support/test";
 import { ShelfApi, type ApiShelf } from "../support/api";
 import { SHELF_IMAGES } from "../support/fixtures";
-import { checkHistory, checkStock } from "../support/ui";
+import { checkHistory, checkStock, openSection } from "../support/ui";
 
 const comparison = (page: Page) =>
   page.getByRole("region", { name: "Photo comparison" });
@@ -25,6 +25,7 @@ test.describe("Photo comparison", () => {
     await expect(comparison(page)).toHaveCount(0);
 
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
+    await openSection(page, "Compare with previous photo");
     await expect(comparison(page)).toContainText(
       "No earlier photo with this setup to compare yet.",
     );
@@ -36,6 +37,7 @@ test.describe("Photo comparison", () => {
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
     await checkStock(page, shelf.id, SHELF_IMAGES.low);
 
+    await openSection(page, "Compare with previous photo");
     const card = comparison(page);
     const badges = card.locator("[data-slot=badge]");
     await expect(badges).toHaveText(["Full", "Low"]);
@@ -60,10 +62,12 @@ test.describe("Photo comparison", () => {
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
     await checkStock(page, shelf.id, SHELF_IMAGES.low);
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
+    await openSection(page, "Compare with previous photo");
     const badges = comparison(page).locator("[data-slot=badge]");
     await expect(badges).toHaveText(["Low", "Full"]);
 
     // Newest first, so the middle row is the Low photo.
+    await openSection(page, "History");
     await checkHistory(page)
       .getByRole("listitem")
       .nth(1)
