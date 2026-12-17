@@ -8,6 +8,6 @@ export default async function Page({
 }) {
   const { view, status } = await searchParams;
   // Links saved while the alerts list was a view of this page.
-  if (view === "attention") redirect("/#alerts");
+  if (view === "attention") redirect("/alerts");
   return <DashboardView status={isShelfStatus(status) ? status : ""} />;
 }

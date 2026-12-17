@@ -480,16 +480,16 @@ async function main() {
     await expect(
       page.getByRole("heading", { name: "Previous valid result" }),
     ).toBeVisible();
+    await page.goto(base + "/alerts?show=review");
+    await expect(
+      page.getByRole("list", { name: "Alerts by shelf" }),
+    ).toContainText("Photo needs review");
     await page.goto(base);
-    const alerts = page.getByRole("region", { name: "Alerts" });
     await expect(page.locator("[role=article]")).toHaveCount(1);
     await expect(
       page
         .getByRole("article")
         .getByRole("link", { name: "Test cereal shelf", exact: true }),
-    ).toBeVisible();
-    await expect(
-      alerts.getByText("Photo needs review", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("article").locator("[data-slot=badge]"),
@@ -520,12 +520,11 @@ async function main() {
       page.getByRole("button", { name: "Check stock", exact: true }),
     ).toBeDisabled();
     await page.goto(base + "/alerts");
-    await expect(page).toHaveURL(base + "/#alerts");
-    await expect(page.locator("[role=article]")).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Alerts");
     await check("full", "Full");
-    await page.goto(base);
+    await page.goto(base + "/alerts");
     await expect(
-      page.getByText("No shelves need attention.", { exact: true }),
+      page.getByText("No shelves need restocking.", { exact: true }),
     ).toBeVisible();
     await check("reference", "Empty");
     await page.goto(base);
@@ -991,6 +990,7 @@ async function main() {
     await expect(
       page.getByRole("link", { name: "Review product placement", exact: true }),
     ).toHaveCount(0);
+    await page.goto(base + "/alerts?show=review");
     await expect(
       page.getByRole("list", { name: "Alerts by shelf" }),
     ).toContainText("Possible misplaced items");

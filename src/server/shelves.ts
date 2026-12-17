@@ -185,7 +185,7 @@ export async function alertOut(a: Row | null, c?: Connection) {
 
 export async function listAlerts(storeId: string, state?: string | null) {
   const rows = await query(
-    `SELECT a.*, s.identifier, s.location, z.name AS zone_name, an.occupancy_ratio
+    `SELECT a.*, s.name AS shelf_name, s.identifier, s.location, z.name AS zone_name, an.occupancy_ratio
      FROM alerts a
      JOIN shelves s ON s.id=a.shelf_id
      JOIN zones z ON z.id=a.zone_id

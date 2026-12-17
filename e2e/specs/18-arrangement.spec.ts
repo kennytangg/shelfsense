@@ -39,7 +39,7 @@ test.describe("Misplaced items", () => {
     await api.check(shelf.id, "misplaced");
     await page.goto(`/shelves/${shelf.id}?arrangement=1`);
     await expect(section).toContainText("Possible misplaced items");
-    await page.goto("/");
+    await page.goto("/alerts?show=review");
     await expect(problems(page)).toContainText("Cereal");
     await expect(problems(page)).toContainText("Possible misplaced items");
 

@@ -3,7 +3,7 @@ import { test, expect } from "../support/test";
 import { ShelfApi, type ApiShelf } from "../support/api";
 import {
   openAlerts,
-  alertsPanel,
+  alertList,
   checkStock,
   mainNavigation,
   statusText,
@@ -103,7 +103,7 @@ test.describe("Dashboard", () => {
     await expect(cards(page)).toHaveCount(5);
   });
 
-  test("one screen shows zone status, active alerts and the last analysis time", async ({
+  test("zone status is on the dashboard and the alerts have their own page", async ({
     page,
   }) => {
     await page.goto("/");
@@ -113,33 +113,30 @@ test.describe("Dashboard", () => {
       statusText("Low"),
     );
     await expect(card.getByText(/Checked /)).toBeVisible();
-    const alerts = page
-      .getByRole("list", { name: "Alerts by shelf" })
-      .getByRole("listitem");
+    await page.goto("/alerts");
+    const alerts = alertList(page).getByRole("listitem");
     await expect(alerts).toHaveCount(2);
     await expect(alerts.first()).toContainText("Zebra snacks");
     await expect(alerts.first()).toContainText("Empty");
-    await expect(alerts.first()).toContainText(/Since /);
+    await expect(alerts.first()).toContainText(/Just now|ago/);
     await expect(alerts.last()).toContainText("Mango drinks");
   });
 
-  test("the menu is just Shelves and Help; alerts live on the dashboard", async ({
-    page,
-  }) => {
+  test("the menu has Shelves, Alerts and Help", async ({ page }) => {
     await page.goto("/");
     await expect(mainNavigation(page).getByRole("link")).toHaveText([
       "Shelves",
+      /^Alerts\s*\d*$/,
       "Help",
     ]);
-    await expect(alertsPanel(page)).toBeVisible();
   });
 
-  test("saved Alerts links open the dashboard", async ({ page }) => {
-    for (const old of ["/alerts", "/?view=attention&status=Low"]) {
-      await page.goto(old);
-      await expect(page).toHaveURL("/#alerts");
-      await expect(alertsPanel(page)).toBeVisible();
-    }
+  test("saved links to the old alerts view open the Alerts page", async ({
+    page,
+  }) => {
+    await page.goto("/?view=attention&status=Low");
+    await expect(page).toHaveURL("/alerts");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Alerts");
   });
 
   test("an alert closes when a Full photo is checked", async ({ page }) => {
@@ -153,8 +150,8 @@ test.describe("Dashboard", () => {
     // With the last alert cleared the badge disappears.
     await checkStock(page, empty.id, SHELF_IMAGES.full);
     await expect.poll(() => openAlerts(page)).toBe(0);
-    await page.goto("/");
-    await expect(alertsPanel(page)).toContainText("No shelves need attention.");
+    await page.goto("/alerts");
+    await expect(page.getByText("No shelves need restocking.")).toBeVisible();
   });
 
   test("search appears at 8 shelves and finds by name and location", async ({

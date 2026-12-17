@@ -19,9 +19,9 @@ export function resultBadge(page: Page): Locator {
 export const checkHistory = (page: Page): Locator =>
   page.getByRole("region", { name: "Check history" });
 
-/** The dashboard panel listing restocking alerts and photo or setup problems. */
-export const alertsPanel = (page: Page): Locator =>
-  page.getByRole("region", { name: "Alerts" });
+/** The rows of the Alerts page, for whichever tab is open. */
+export const alertList = (page: Page): Locator =>
+  page.getByRole("list", { name: "Alerts by shelf" });
 
 export const mainNavigation = (page: Page): Locator =>
   page.getByRole("navigation", { name: "Main navigation" });

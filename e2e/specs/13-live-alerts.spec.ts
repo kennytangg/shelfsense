@@ -8,8 +8,8 @@ const ALERT_DEADLINE_MS = 5000;
 
 const toast = (page: Page) =>
   page.getByRole("status").filter({ hasText: /new alert/i });
-const alertsPanel = (page: Page) =>
-  page.getByRole("region", { name: "Alerts" });
+const badge = (page: Page) =>
+  page.getByRole("article", { name: "Cereal" }).locator("[data-slot=badge]");
 
 /** Marks the document, so a test can prove it was never reloaded. */
 const markPage = (page: Page) =>
@@ -32,7 +32,7 @@ test.describe("Live alerts", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(alertsPanel(page)).toContainText("No shelves need attention.");
+    await expect(badge(page)).toContainText("Full");
     await markPage(page);
 
     // Sent from outside the page, like the folder watcher or another device.
@@ -50,7 +50,7 @@ test.describe("Live alerts", () => {
     console.log(`Alert visible ${elapsed} ms after analysis finished`);
     expect(elapsed).toBeLessThan(ALERT_DEADLINE_MS);
 
-    await expect(alertsPanel(page)).toContainText("Cereal");
+    await expect(badge(page)).toContainText("Low");
     await expect.poll(() => openAlerts(page)).toBe(1);
     await expect(page.getByRole("article", { name: "Cereal" })).toHaveAttribute(
       "data-highlighted",
@@ -60,7 +60,7 @@ test.describe("Live alerts", () => {
 
     await page.getByRole("button", { name: "Dismiss new alerts" }).click();
     await expect(toast(page)).toHaveCount(0);
-    await expect(alertsPanel(page)).toContainText("Cereal");
+    await expect(badge(page)).toContainText("Low");
   });
 
   test("Low worsening to Empty is announced again, and Full clears it", async ({
@@ -68,7 +68,7 @@ test.describe("Live alerts", () => {
   }) => {
     await api.check(shelf.id, "low");
     await page.goto("/");
-    await expect(alertsPanel(page)).toContainText("Cereal");
+    await expect(badge(page)).toContainText("Low");
 
     await api.check(shelf.id, "empty");
     await expect(toast(page)).toContainText("Cereal is Empty", {
@@ -76,12 +76,9 @@ test.describe("Live alerts", () => {
     });
 
     await api.check(shelf.id, "full");
-    await expect(alertsPanel(page)).toContainText(
-      "No shelves need attention.",
-      {
-        timeout: ALERT_DEADLINE_MS,
-      },
-    );
+    await expect(badge(page)).toContainText("Full", {
+      timeout: ALERT_DEADLINE_MS,
+    });
     await expect(toast(page)).toHaveCount(0);
   });
 
@@ -90,7 +87,7 @@ test.describe("Live alerts", () => {
   }) => {
     await api.check(shelf.id, "low");
     await page.goto("/");
-    await expect(alertsPanel(page)).toContainText("Cereal");
+    await expect(badge(page)).toContainText("Low");
     // Long enough for at least one more update to arrive.
     await page.waitForResponse((r) => r.url().endsWith("/api/overview"));
     await expect(toast(page)).toHaveCount(0);
@@ -98,7 +95,7 @@ test.describe("Live alerts", () => {
 
   test("a background tab keeps checking for alerts", async ({ page }) => {
     await page.goto("/");
-    await expect(alertsPanel(page)).toContainText("No shelves need attention.");
+    await expect(badge(page)).toContainText("Full");
     await page.evaluate(() => {
       Object.defineProperty(document, "visibilityState", {
         get: () => "hidden",

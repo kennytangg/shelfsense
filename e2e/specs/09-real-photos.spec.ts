@@ -226,7 +226,7 @@ for (const j of JOURNEYS) {
       await check(j.low, "Low");
       await expect(needsRestock).toBeVisible();
       await expect.poll(badgeCount).toBe(baseline + 1);
-      await page.goto("/");
+      await page.goto("/alerts");
       await expect(
         page.getByRole("list", { name: "Alerts by shelf" }),
       ).toContainText(`Journey ${j.set}`);

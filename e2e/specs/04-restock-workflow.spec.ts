@@ -21,7 +21,7 @@ test.describe("Restock workflow", () => {
       page.getByRole("link", { name: "Check stock", exact: true }),
     ).toHaveAttribute("href", `/shelves/${shelf.id}/check`);
 
-    await page.goto("/");
+    await page.goto("/alerts");
     const alert = page
       .getByRole("list", { name: "Alerts by shelf" })
       .getByRole("listitem")
@@ -29,7 +29,9 @@ test.describe("Restock workflow", () => {
     await expect(alert.locator("[data-slot=badge]")).toHaveText(
       statusText("Low"),
     );
-    await alert.getByRole("link", { name: "Check stock" }).click();
+    await alert.getByRole("link").click();
+    await expect(page).toHaveURL(`/shelves/${shelf.id}`);
+    await page.getByRole("link", { name: "Check stock", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Check stock",
     );

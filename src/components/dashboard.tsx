@@ -1,14 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { date } from "./api-client";
 import { AlertToast } from "./alert-toast";
-import { AlertsPanel } from "./alerts-panel";
-import {
-  priorityList,
-  problemItems,
-  restockingItems,
-} from "./dashboard-alerts";
+import { problemItems, restockingItems } from "./dashboard-alerts";
 import { ShelfCard } from "./shelf-card";
 import { ShelvesSkeleton } from "./shelf-skeleton";
 import {
@@ -24,14 +19,6 @@ import { useOverview } from "./use-overview";
 
 /** Search only earns its space once the list is long enough to scan slowly. */
 export const SEARCH_MIN_SHELVES = 8;
-
-/** Alerts load after the page does, so the browser cannot scroll to #alerts by itself. */
-function useScrollToAlerts(loaded: boolean) {
-  useEffect(() => {
-    if (loaded && window.location.hash === "#alerts")
-      document.getElementById("alerts")?.scrollIntoView();
-  }, [loaded]);
-}
 
 function StatusTiles({
   counts,
@@ -76,7 +63,6 @@ export function DashboardView({ status = "" }: { status?: string }) {
     problems,
     loaded,
   );
-  useScrollToAlerts(loaded);
   const highlighted = new Set(fresh.map((item) => item.zoneId));
   const summary = summarizeShelves(shelves);
   const visible = sortByUrgency(filterShelves(shelves, { status, search }));
@@ -128,12 +114,7 @@ export function DashboardView({ status = "" }: { status?: string }) {
         </Notice>
       )}
       {loaded && hasShelves && (
-        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 lg:order-last">
-            <AlertsPanel
-              entries={priorityList(shelves, restocking, problems)}
-            />
-          </div>
+        <div className="mt-6">
           <div className="min-w-0 [&>ul:first-child]:mt-0">
             <StatusTiles counts={summary} status={status} />
             {summary.total >= SEARCH_MIN_SHELVES && (

@@ -1,8 +1,4 @@
-import {
-  newProblems,
-  priorityList,
-  problemKeys,
-} from "../src/components/dashboard-alerts";
+import { newProblems, problemKeys } from "../src/components/dashboard-alerts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OverviewShelf, OverviewZone } from "../src/components/api-client";
@@ -218,65 +214,4 @@ test("only problems that appeared since the last update are new", () => {
   assert.deepEqual(newProblems(problemKeys([review]), [review, misplaced]), [
     misplaced,
   ]);
-});
-
-const task = (shelfId: string, severity = "Low") => ({
-  key: `${shelfId}-${severity}`,
-  shelfId,
-  alertId: `${shelfId}-${severity}`,
-  zoneId: `${shelfId}-zone`,
-  title: shelfId,
-  severity,
-  percent: null,
-  firstDetected: null,
-  lastDetected: null,
-  href: `/shelves/${shelfId}/check`,
-});
-const outdated = (shelfId: string) => ({
-  shelfId,
-  title: shelfId,
-  label: "Setup needs updating",
-  detail: null,
-  href: `/shelves/${shelfId}/setup`,
-  action: "Update setup",
-});
-
-test("a shelf that needs restocking and has a problem is listed once", () => {
-  const list = priorityList(
-    [{ id: "shoes", name: "Shoes" }],
-    [task("shoes", "Empty")],
-    [outdated("shoes")],
-  );
-  assert.equal(list.length, 1);
-  assert.equal(list[0].restocking.length, 1);
-  assert.equal(list[0].problems.length, 1);
-});
-
-test("problems come first, then Empty, then Low", () => {
-  const shelves = ["low", "empty", "broken"].map((id) => ({ id, name: id }));
-  const list = priorityList(
-    shelves,
-    [task("empty", "Empty"), task("low")],
-    [outdated("broken")],
-  );
-  assert.deepEqual(
-    list.map((entry) => entry.shelfId),
-    ["broken", "empty", "low"],
-  );
-});
-
-test("the one button does what has to happen next", () => {
-  const shelves = ["a", "b"].map((id) => ({ id, name: id }));
-  const list = priorityList(shelves, [task("a"), task("b")], [outdated("a")]);
-  assert.deepEqual(
-    list.map((entry) => [entry.action, entry.href]),
-    [
-      ["Update setup", "/shelves/a/setup"],
-      ["Check stock", "/shelves/b/check"],
-    ],
-  );
-});
-
-test("shelves with nothing wrong are not listed", () => {
-  assert.deepEqual(priorityList([{ id: "a", name: "A" }], [], []), []);
 });

@@ -57,6 +57,7 @@ test.describe("Shelf zones", () => {
     await expect(cardRow("Row 1")).toContainText(/Full\s*·\s*\d+%/);
     await expect(cardRow("Bottom row")).toContainText("Empty");
     await expect(cardRow("Bottom row")).toContainText("0%");
+    await page.goto("/alerts");
     await expect(
       page.getByRole("list", { name: "Alerts by shelf" }),
     ).toContainText("Two row shelf · Bottom row");
