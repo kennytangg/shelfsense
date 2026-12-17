@@ -10,7 +10,8 @@ import {
 } from "./validation";
 import { estimateGain, removeGain } from "./exposure";
 import { normalizeIllumination } from "./illumination";
-export const ALGORITHM_VERSION = "empty-reference-lab/2.1";
+import { alignToReference } from "./alignment";
+export const ALGORITHM_VERSION = "empty-reference-lab/2.2";
 export const MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_PIXELS = 20_000_000;
 export type RGB = { data: Buffer; width: number; height: number };
@@ -156,14 +157,15 @@ export async function detect(
       cv.resize(region, out, new cv.Size(width, height), 0, 0, cv.INTER_AREA);
       return out;
     }
+    const aligned = alignToReference(reference, current);
     // Per-channel exposure/white balance from outside the ROI (if any), then a blockwise
     // luminance gain so uneven window light is not mistaken for stock.
-    const gain = estimateGain(reference, current, [
+    const gain = estimateGain(reference, aligned, [
         roi,
         ...(options.exclude ?? []),
       ]),
       balanced: RGB = {
-        data: removeGain(current.data, gain),
+        data: removeGain(aligned.data, gain),
         width: current.width,
         height: current.height,
       },
