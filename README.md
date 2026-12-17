@@ -27,7 +27,7 @@ npm run dev
 
 `npm run dev` migrates the database and starts the app on the printed URL.
 
-The app is for staff only, so the browser asks for a username and password. `npm run dev` and `npm start` print them; the password is generated once and saved in `.shelfsense-dev.json`. Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
+The app is for staff only, so it opens on a sign-in page. Locally it is `prototype` / `project123` (`npm run dev` and `npm start` print it). Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
 
 Photos from stock checks are stored cropped to the monitored zones. The empty reference photo is stored in full, so take it with nobody in frame.
 Without `DATABASE_URL` it starts a local Postgres in Docker. To use your own database, copy `.env.example` to `.env` and set `DATABASE_URL`. Photos are stored in `media/`.

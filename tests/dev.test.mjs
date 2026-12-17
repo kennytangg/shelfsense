@@ -37,13 +37,24 @@ function inTempState(run) {
   }
 }
 
-test("a staff password is created once and kept in a private file", () => {
+const local = { username: "prototype", password: "project123" };
+
+test("the local sign-in is fixed and kept in a private file", () => {
   inTempState((path) => {
-    const first = ensureOperator(path, {});
-    expect(first.username).toBe("staff");
-    expect(first.password.length).toBeGreaterThanOrEqual(12);
-    expect(ensureOperator(path, {})).toEqual(first);
+    expect(ensureOperator(path, {})).toEqual(local);
+    expect(JSON.parse(readFileSync(path, "utf8")).operator).toEqual(local);
     expect(statSync(path).mode & 0o777).toBe(0o600);
+  });
+});
+
+test("a previously generated sign-in is replaced", () => {
+  inTempState((path) => {
+    writeFileSync(
+      path,
+      JSON.stringify({ operator: { username: "staff", password: "old" } }),
+    );
+    expect(ensureOperator(path, {})).toEqual(local);
+    expect(JSON.parse(readFileSync(path, "utf8")).operator).toEqual(local);
   });
 });
 
