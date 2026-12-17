@@ -4,15 +4,14 @@ import Link from "next/link";
 import { date, type OverviewShelf, type OverviewZone } from "./api-client";
 import { shelfPresentation } from "./shelf-presentation";
 import { Status } from "./shelf-ui";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "./ui/card";
 
 function measurement(zone: OverviewZone) {
   if (!zone.checked_at) return null;
   const when = `Checked ${date(zone.checked_at)}`;
-  return zone.percent_of_full === null
-    ? when
-    : `${zone.percent_of_full}% stocked · ${when}`;
+  return when;
 }
 
 const badge = (zone: OverviewZone) =>
@@ -36,7 +35,10 @@ function ZoneRows({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="min-w-0 wrap-anywhere">{zone.name}</span>
-            <Status status={badge(zone)} />
+            <Status
+              status={badge(zone)}
+              percent={zone.classification ? zone.percent_of_full : null}
+            />
           </div>
           {measurement(zone) && (
             <span className="text-muted-foreground">{measurement(zone)}</span>
@@ -62,7 +64,11 @@ export function ShelfCard({ shelf, highlighted }: ShelfCardProps) {
       role="article"
       aria-label={shelf.name}
       data-highlighted={(single && highlighted.has(single.id)) || undefined}
-      className="simple-card relative min-w-0 gap-4 shadow-none data-highlighted:outline-2 data-highlighted:outline-destructive"
+      className={cn(
+        "simple-card relative min-w-0 gap-4 shadow-none data-highlighted:outline-2 data-highlighted:outline-destructive",
+        presentation.badge === "Empty" && "border-2 border-destructive/50",
+        presentation.badge === "Low" && "border-2 border-warning/50",
+      )}
     >
       <CardHeader className="gap-2">
         <div className="flex flex-col items-start justify-between gap-3 min-[400px]:flex-row">
@@ -75,7 +81,14 @@ export function ShelfCard({ shelf, highlighted }: ShelfCardProps) {
             </Link>
           </h2>
           {(shelf.zones.length < 2 || presentation.badge !== "Full") && (
-            <Status status={presentation.badge} />
+            <Status
+              status={presentation.badge}
+              percent={
+                single?.classification === presentation.badge
+                  ? single.percent_of_full
+                  : null
+              }
+            />
           )}
         </div>
         <p className="flex items-start gap-1 text-sm leading-5 text-muted-foreground wrap-anywhere">

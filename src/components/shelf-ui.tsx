@@ -11,7 +11,14 @@ import { Badge } from "./ui/badge";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
-export function Status({ status }: { status: string }) {
+export function Status({
+  status,
+  percent = null,
+}: {
+  status: string;
+  /** How stocked the reading was, so "Full" at 41% does not read as nearly full. */
+  percent?: number | null;
+}) {
   const value = status;
   const Icon =
     value === "Full" || value === "Matches reference"
@@ -33,6 +40,9 @@ export function Status({ status }: { status: string }) {
     >
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       {status}
+      {percent !== null && (
+        <span className="font-bold tabular-nums">· {percent}%</span>
+      )}
     </Badge>
   );
 }

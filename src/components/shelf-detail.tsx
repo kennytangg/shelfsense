@@ -19,7 +19,7 @@ import { LoadError, Notice, OUTDATED_SETUP, Status } from "./shelf-ui";
 import { shelfPresentation } from "./shelf-presentation";
 import { needsRestocking } from "./shelf-summary";
 import { ShelfHistory } from "./shelf-history";
-import { Disclosure, StockResult } from "./shelf-detail-sections";
+import { Disclosure, StockResult, zonePercent } from "./shelf-detail-sections";
 import { ShelfComparison } from "./shelf-comparison";
 import { ShelfArrangement } from "./shelf-arrangement";
 import { ShelfResultPhoto } from "./shelf-result-photo";
@@ -144,6 +144,9 @@ export function ShelfDetail({
                 )}
               </div>
               <Status
+                percent={
+                  shelf.zones.length === 1 ? zonePercent(shelf.zones[0]) : null
+                }
                 status={
                   shelf.current
                     ? shelf.current.classification || shelf.status

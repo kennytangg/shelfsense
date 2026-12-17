@@ -9,6 +9,8 @@ export type RestockingItem = {
   zoneId: string;
   title: string;
   severity: string;
+  /** How stocked the zone read, when its latest valid reading has that severity. */
+  percent: number | null;
   firstDetected: string | null;
   lastDetected: string | null;
   href: string;
@@ -36,6 +38,7 @@ function restockingItem(
       title:
         shelf.zones.length > 1 ? `${shelf.name} · ${zone.name}` : shelf.name,
       severity,
+      percent: zone.classification === severity ? zone.percent_of_full : null,
       firstDetected: alert?.first_detected_at ?? null,
       lastDetected: alert?.last_detected_at ?? zone.checked_at,
       href: shelfPresentation(shelf).href,

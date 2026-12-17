@@ -1,14 +1,14 @@
 import { ChevronRight } from "lucide-react";
 import type { Shelf, Zone } from "./api-client";
+import { stockedPercent } from "./history-rows";
 import { Status } from "./shelf-ui";
 
-/** "22% stocked", or nothing when the zone has no reading against a full photo. */
-function stockedLabel(zone: Zone): string | null {
-  const ratio = zone.current?.occupancy_ratio;
-  const full = zone.settings.stocked_coverage;
-  if (ratio == null || !full) return null;
-  return `${Math.min(100, Math.round((ratio / full) * 100))}% stocked`;
-}
+/** Nothing when the zone has no reading against a full photo. */
+export const zonePercent = (zone: Zone | undefined): number | null =>
+  stockedPercent(
+    zone?.current?.occupancy_ratio,
+    zone?.settings.stocked_coverage,
+  );
 
 const badge = (zone: Zone) =>
   zone.current?.classification ??
@@ -22,17 +22,12 @@ export function StockResult({ shelf }: { shelf: Shelf }) {
         {shelf.zones.map((zone) => (
           <li key={zone.id} className="flex flex-wrap items-center gap-2 py-2">
             <span className="min-w-0 flex-1 wrap-anywhere">{zone.name}</span>
-            <span className="text-muted-foreground">{stockedLabel(zone)}</span>
-            <Status status={badge(zone)} />
+            <Status status={badge(zone)} percent={zonePercent(zone)} />
           </li>
         ))}
       </ul>
     );
-  const zone = shelf.zones[0];
-  const label = zone && stockedLabel(zone);
-  return label ? (
-    <p className="text-sm leading-5 text-muted-foreground">{label}</p>
-  ) : null;
+  return null;
 }
 
 export function Disclosure({
