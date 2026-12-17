@@ -34,8 +34,13 @@ import {
   placementSchema,
 } from "./validation";
 import { timed } from "./timing";
+import { percentOfFull } from "./stocked-thresholds";
+import type { AlertEvent } from "./notify";
 
-async function updateAlert(analysis: Row, c: Connection) {
+/** What changed for staff: a new alert, or one that went from Low to Empty. */
+type AlertChange = "opened" | "worsened" | null;
+
+async function updateAlert(analysis: Row, c: Connection): Promise<AlertChange> {
   const alert = await activeAlert(analysis.zone_id, c);
   if (analysis.classification === "Full") {
     if (alert)
@@ -49,7 +54,9 @@ async function updateAlert(analysis: Row, c: Connection) {
         },
         c,
       );
-  } else if (alert)
+    return null;
+  }
+  if (alert) {
     await update(
       "alerts",
       alert.id,
@@ -60,21 +67,25 @@ async function updateAlert(analysis: Row, c: Connection) {
       },
       c,
     );
-  else
-    await insert(
-      "alerts",
-      {
-        id: randomUUID(),
-        shelf_id: analysis.shelf_id,
-        zone_id: analysis.zone_id,
-        analysis_id: analysis.id,
-        severity: analysis.classification,
-        state: "Open",
-        first_detected_at: analysis.created_at,
-        last_detected_at: analysis.created_at,
-      },
-      c,
-    );
+    return alert.severity === "Low" && analysis.classification === "Empty"
+      ? "worsened"
+      : null;
+  }
+  await insert(
+    "alerts",
+    {
+      id: randomUUID(),
+      shelf_id: analysis.shelf_id,
+      zone_id: analysis.zone_id,
+      analysis_id: analysis.id,
+      severity: analysis.classification,
+      state: "Open",
+      first_detected_at: analysis.created_at,
+      last_detected_at: analysis.created_at,
+    },
+    c,
+  );
+  return "opened";
 }
 
 export type AnalysisOptions = {
@@ -264,7 +275,7 @@ async function insertZoneAnalysis(
   crop: ROI,
   createdAt: Date,
   c: Connection,
-) {
+): Promise<{ id: string; change: AlertChange }> {
   for (const asset of [evidence.overlay, evidence.mask])
     if (asset) await insert("image_assets", asset, c);
   const { result } = item;
@@ -300,6 +311,7 @@ async function insertZoneAnalysis(
     },
     c,
   );
+  let change: AlertChange = null;
   if (result.outcome === "Valid") {
     await update(
       "zones",
@@ -307,9 +319,21 @@ async function insertZoneAnalysis(
       { latest_valid_analysis_id: analysis.id, updated_at: new Date() },
       c,
     );
-    await updateAlert(analysis, c);
+    change = await updateAlert(analysis, c);
   }
-  return analysis.id as string;
+  return { id: analysis.id as string, change };
+}
+
+function alertEvent(shelf: Row, zones: Row[], item: ZoneResult): AlertEvent {
+  return {
+    shelfId: shelf.id,
+    title: zones.length > 1 ? `${shelf.name} · ${item.zone.name}` : shelf.name,
+    severity: item.result.classification as "Low" | "Empty",
+    percentOfFull: percentOfFull(
+      item.result.occupancy_ratio,
+      settingsSchema.parse(item.zone.settings).stocked_coverage,
+    ),
+  };
 }
 
 export async function analyze(
@@ -328,7 +352,7 @@ export async function analyzeWithStatus(
   id: string,
   image: RGB,
   options: AnalysisOptions = {},
-): Promise<{ id: string; duplicate: boolean }> {
+): Promise<{ id: string; duplicate: boolean; alerts: AlertEvent[] }> {
   const shelf = await getShelf(id),
     version = shelf.calibration_version;
   if (
@@ -337,7 +361,7 @@ export async function analyzeWithStatus(
   )
     throw new HttpError(409, "Calibration changed; retry the monitored image.");
   const existing = await findReceipt(id, version, options.digest);
-  if (existing) return { id: existing, duplicate: true };
+  if (existing) return { id: existing, duplicate: true, alerts: [] };
   const zones = await zonesOf(id);
   const keys: string[] = [];
   try {
@@ -359,22 +383,24 @@ export async function analyzeWithStatus(
             "Calibration changed during processing. Submit a new image.",
           );
         const duplicate = await findReceipt(id, version, options.digest, c);
-        if (duplicate) return { id: duplicate, duplicate: true };
+        if (duplicate) return { id: duplicate, duplicate: true, alerts: [] };
         await insert("image_assets", input, c);
         const createdAt = options.timestamp ?? new Date();
         const ids: string[] = [];
-        for (const [i, item] of measured.entries())
-          ids.push(
-            await insertZoneAnalysis(
-              shelf,
-              item,
-              input,
-              evidence[i],
-              crop,
-              createdAt,
-              c,
-            ),
+        const alerts: AlertEvent[] = [];
+        for (const [i, item] of measured.entries()) {
+          const saved = await insertZoneAnalysis(
+            shelf,
+            item,
+            input,
+            evidence[i],
+            crop,
+            createdAt,
+            c,
           );
+          ids.push(saved.id);
+          if (saved.change) alerts.push(alertEvent(shelf, zones, item));
+        }
         if (options.digest)
           await insert(
             "ingestion_receipts",
@@ -396,7 +422,7 @@ export async function analyzeWithStatus(
           },
           c,
         );
-        return { id: ids[0], duplicate: false };
+        return { id: ids[0], duplicate: false, alerts };
       }),
     );
     if (published.duplicate) await cleanup(keys);

@@ -8,6 +8,7 @@ import * as setup from "./shelf-setup";
 import { overview } from "./overview";
 import { compareShelfPhoto, renderZoneDiff } from "./shelf-comparison";
 import { analyzeWithStatus } from "./shelf-checks";
+import { sendAlerts } from "./notify";
 import { query } from "./database";
 import {
   HttpError,
@@ -343,6 +344,8 @@ async function dispatch(request: Request) {
                   expectedVersion,
                 }),
               );
+              if (outcome.alerts.length)
+                deferred(() => sendAlerts(outcome.alerts, url.origin));
               return json(
                 {
                   ...(await service.analysisOut(
