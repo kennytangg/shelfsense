@@ -1,0 +1,72 @@
+[
+  {
+    "identifier": "SH-01",
+    "sample": "empty",
+    "outcome": "Valid",
+    "classification": "Empty",
+    "occupancy_ratio": 0,
+    "placement": {
+      "status": "Not enough evidence",
+      "mismatch_ratio": null,
+      "compared_ratio": 0,
+      "reason": "Too little overlapping product area; inspect stock coverage first.",
+      "algorithm_version": "occupied-appearance-lab/1.0"
+    }
+  },
+  {
+    "identifier": "SH-01",
+    "sample": "low",
+    "outcome": "Valid",
+    "classification": "Low",
+    "occupancy_ratio": 0.16868416432584268,
+    "placement": {
+      "status": "Matches reference",
+      "mismatch_ratio": 0,
+      "compared_ratio": 0.1612403441011236,
+      "reason": "Compared occupied areas match the expected appearance; missing areas are excluded.",
+      "algorithm_version": "occupied-appearance-lab/1.0"
+    }
+  },
+  {
+    "identifier": "SH-01",
+    "sample": "full",
+    "outcome": "Valid",
+    "classification": "Full",
+    "occupancy_ratio": 0.7765098314606742,
+    "placement": {
+      "status": "Matches reference",
+      "mismatch_ratio": 0,
+      "compared_ratio": 0.7439606741573034,
+      "reason": "Compared occupied areas match the expected appearance; missing areas are excluded.",
+      "algorithm_version": "occupied-appearance-lab/1.0"
+    }
+  },
+  {
+    "identifier": "SH-01",
+    "sample": "misplaced",
+    "outcome": "Valid",
+    "classification": "Full",
+    "occupancy_ratio": 0.7770628511235955,
+    "placement": {
+      "status": "Placement review",
+      "mismatch_ratio": 0.4380486596186521,
+      "compared_ratio": 0.7439606741573034,
+      "reason": "Occupied appearance differs from the expected layout. Orange marks differences; inspect for misplaced items, lighting changes, or camera movement.",
+      "algorithm_version": "occupied-appearance-lab/1.0"
+    }
+  },
+  {
+    "identifier": "SH-01",
+    "sample": "mismatched",
+    "outcome": "Review required",
+    "classification": null,
+    "occupancy_ratio": null,
+    "placement": {
+      "status": "Not enough evidence",
+      "mismatch_ratio": null,
+      "compared_ratio": 0,
+      "reason": "A reliable stock comparison is required.",
+      "algorithm_version": "occupied-appearance-lab/1.0"
+    }
+  }
+]
