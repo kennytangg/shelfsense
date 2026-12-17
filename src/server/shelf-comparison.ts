@@ -4,7 +4,9 @@ import sharp from "sharp";
 import { query, type Row } from "./database";
 import { readImage } from "./storage";
 import { diffMasks } from "./mask-diff";
-import { itemBoxes } from "./item-boxes";
+import { itemBoxes, type Detail } from "./item-boxes";
+import { loadReference } from "./reference-images";
+import type { ROI } from "./validation";
 import { getShelf } from "./shelves";
 import { percentOfFull } from "./stocked-thresholds";
 import { HttpError } from "./validation";
@@ -161,6 +163,63 @@ export async function renderZoneDiff(
     .toBuffer();
 }
 
+async function greyscale(
+  image: Buffer | { data: Buffer; width: number; height: number },
+  area: ROI,
+  size: { width: number; height: number },
+) {
+  const source = Buffer.isBuffer(image)
+    ? sharp(image)
+    : sharp(image.data, {
+        raw: { width: image.width, height: image.height, channels: 3 },
+      });
+  const { width, height } = Buffer.isBuffer(image)
+    ? await sharp(image).metadata()
+    : image;
+  const left = Math.min(width - 1, Math.max(0, Math.round(area.x * width))),
+    top = Math.min(height - 1, Math.max(0, Math.round(area.y * height)));
+  return source
+    .extract({
+      left,
+      top,
+      width: Math.max(
+        1,
+        Math.min(width - left, Math.round(area.width * width)),
+      ),
+      height: Math.max(
+        1,
+        Math.min(height - top, Math.round(area.height * height)),
+      ),
+    })
+    .resize(size.width, size.height, { fit: "fill" })
+    .greyscale()
+    .blur(0.8)
+    .extractChannel(0)
+    .raw()
+    .toBuffer();
+}
+
+/** The zone as the empty shelf and as the checked photo show it, at the mask's size. */
+async function zoneDetail(
+  analysis: Row,
+  roi: ROI,
+  size: { width: number; height: number },
+): Promise<Detail | undefined> {
+  if (!analysis.reference_image_id) return undefined;
+  const [asset] = await query(
+    "SELECT storage_key FROM image_assets WHERE id=$1",
+    [analysis.input_image_id],
+  );
+  if (!asset) return undefined;
+  const [empty, photo] = await Promise.all([
+    loadReference(analysis.reference_image_id).then((reference) =>
+      greyscale(reference, analysis.snapshot.roi, size),
+    ),
+    readImage(asset.storage_key).then((bytes) => greyscale(bytes, roi, size)),
+  ]);
+  return { empty, photo };
+}
+
 /**
  * Where stock was detected in the shelf's latest readable photo, as rectangles in
  * fractions of that stored photo.
@@ -178,7 +237,8 @@ export async function detectedItems(shelfId: string) {
       const roi = roiInStoredPhoto(analysis);
       if (!roi || !analysis.mask_image_id) return [];
       const { data, info } = await loadMask(analysis.mask_image_id);
-      return itemBoxes(data, info.width, info.height).map((box) => ({
+      const detail = await zoneDetail(analysis, roi, info);
+      return itemBoxes(data, info.width, info.height, detail).map((box) => ({
         x: roi.x + box.x * roi.width,
         y: roi.y + box.y * roi.height,
         width: box.width * roi.width,
