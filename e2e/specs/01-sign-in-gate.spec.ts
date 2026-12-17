@@ -51,12 +51,13 @@ test.describe("Sign-in gate", () => {
     await context.close();
   });
 
-  test("lets the operator in with the right credentials", async ({
-    browser,
-  }) => {
+  test("lets scripts in with Basic credentials", async ({ browser }) => {
     const context = await browser.newContext({
       baseURL: gateUrl(),
-      httpCredentials: { username: username(), password: password() },
+      // Sent up front: there is no browser challenge to answer any more.
+      extraHTTPHeaders: {
+        Authorization: `Basic ${Buffer.from(`${username()}:${password()}`).toString("base64")}`,
+      },
     });
     const page = await context.newPage();
     const response = await page.goto("/");
