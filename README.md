@@ -30,7 +30,7 @@ npm run dev
 The app is for staff only, so the browser asks for a username and password. `npm run dev` and `npm start` print them; the password is generated once and saved in `.shelfsense-dev.json`. Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
 
 Photos from stock checks are stored cropped to the monitored zones. The empty reference photo is stored in full, so take it with nobody in frame.
- Without `DATABASE_URL` it starts a local Postgres in Docker. To use your own database, copy `.env.example` to `.env` and set `DATABASE_URL`. Photos are stored in `media/`.
+Without `DATABASE_URL` it starts a local Postgres in Docker. To use your own database, copy `.env.example` to `.env` and set `DATABASE_URL`. Photos are stored in `media/`.
 
 ## Test
 
@@ -40,6 +40,8 @@ npm run format:check
 npm test
 npm run build
 ```
+
+`npm run eval:simulated` scores the detector on generated shelf photos (target 85%); `npm run eval` does the same on hand-counted retail photos once they are added.
 
 API tests need a separate, empty Postgres in `TEST_DATABASE_URL` (they skip without it). `npm run test:browser` and `npm run test:e2e` run browser checks against a production build.
 
@@ -52,5 +54,7 @@ Hosted on Vercel with a Neon PostgreSQL database and a private Vercel Blob store
 - `UPLOAD_SIGNING_SECRET`
 - `OPERATOR_USERNAME`
 - `OPERATOR_PASSWORD`
+
+Optional, for alert messages outside the app: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, or `ALERT_WEBHOOK_URL` (an https Slack, Discord or Google Chat webhook).
 
 Run `npm run migrate` against the target database at release time; migrations do not run per request.
