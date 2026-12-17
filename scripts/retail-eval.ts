@@ -4,9 +4,8 @@ import { join } from "node:path";
 import { z } from "zod";
 import { decode, detect } from "../src/server/shelf-analysis";
 import {
-  EMPTY_LEVEL,
   FULL_LEVEL,
-  scaleThresholds,
+  calibratedSettings,
 } from "../src/server/stocked-thresholds";
 import { roiSchema, settingsSchema } from "../src/server/validation";
 
@@ -18,13 +17,12 @@ const BOUNDARY_MARGIN = 0.05;
 export const MINIMUMS = { sets: 3, images: 20, total: 60 };
 
 export function labelFor(present: number, full: number): Label {
+  if (present === 0) return "Empty";
   const share = present / full;
-  for (const cutoff of [EMPTY_LEVEL, FULL_LEVEL])
-    if (Math.abs(share - cutoff) < BOUNDARY_MARGIN - 1e-9)
-      throw Error(
-        `${present} of ${full} items is ${Math.round(share * 100)}%, too close to the ${Math.round(cutoff * 100)}% cut-off; add or remove items and retake the photo`,
-      );
-  if (share < EMPTY_LEVEL) return "Empty";
+  if (Math.abs(share - FULL_LEVEL) < BOUNDARY_MARGIN - 1e-9)
+    throw Error(
+      `${present} of ${full} items is ${Math.round(share * 100)}%, too close to the ${Math.round(FULL_LEVEL * 100)}% cut-off; add or remove items and retake the photo`,
+    );
   return share <= FULL_LEVEL ? "Low" : "Full";
 }
 
@@ -113,9 +111,7 @@ async function scoreSet(
       throw Error(
         `${set.name} / ${zone.name}: stocked photo unusable: ${full.warnings.join("; ")}`,
       );
-    const settings = settingsSchema.parse(
-      scaleThresholds(full.occupancy_ratio),
-    );
+    const settings = await calibratedSettings(settingsSchema.parse({}), full);
     zones.push({ ...zone, settings });
   }
   const scored: Scored[] = [];

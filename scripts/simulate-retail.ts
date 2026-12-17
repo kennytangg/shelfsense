@@ -9,7 +9,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { EMPTY_LEVEL, FULL_LEVEL } from "../src/server/stocked-thresholds";
+import { FULL_LEVEL } from "../src/server/stocked-thresholds";
 import {
   evaluate,
   parseManifest,
@@ -187,13 +187,9 @@ async function photograph(scene: string, rng: Rng): Promise<Buffer> {
 function countFor(target: string, slots: number, rng: Rng): number {
   const allowed = Array.from({ length: slots + 1 }, (_, n) => n).filter((n) => {
     const share = n / slots;
-    if (
-      Math.abs(share - EMPTY_LEVEL) < MARGIN ||
-      Math.abs(share - FULL_LEVEL) < MARGIN
-    )
-      return false;
-    if (target === "Empty") return share < EMPTY_LEVEL;
-    if (target === "Low") return share > EMPTY_LEVEL && share <= FULL_LEVEL;
+    if (target === "Empty") return n === 0;
+    if (Math.abs(share - FULL_LEVEL) < MARGIN) return false;
+    if (target === "Low") return n > 0 && share <= FULL_LEVEL;
     return share > FULL_LEVEL;
   });
   return pick(rng, allowed);

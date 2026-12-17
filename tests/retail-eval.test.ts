@@ -28,7 +28,7 @@ const twoRows = [
 
 test("labels come from item counts on the 11% / 30% rule", () => {
   assert.equal(labelFor(0, 20), "Empty");
-  assert.equal(labelFor(1, 20), "Empty");
+  assert.equal(labelFor(1, 20), "Low");
   assert.equal(labelFor(4, 20), "Low");
   assert.equal(labelFor(5, 20), "Low");
   assert.equal(labelFor(7, 20), "Full");
@@ -36,7 +36,7 @@ test("labels come from item counts on the 11% / 30% rule", () => {
 });
 
 test("counts within 5 points of a cut-off are refused", () => {
-  for (const present of [2, 3, 6])
+  for (const present of [6])
     assert.throws(() => labelFor(present, 20), /too close/, String(present));
 });
 

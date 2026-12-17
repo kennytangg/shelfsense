@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { decode, detect, type RGB } from "../../src/server/shelf-analysis";
-import { scaleThresholds } from "../../src/server/stocked-thresholds";
+import { calibratedSettings } from "../../src/server/stocked-thresholds";
 import { roiSchema, settingsSchema } from "../../src/server/validation";
 
 export type Status = "Empty" | "Low" | "Full";
@@ -89,7 +89,7 @@ export const REAL_SETS: readonly RealSet[] = [
     tight: { x: 0.08, y: 0.02, width: 0.84, height: 0.96 },
     frames: [
       ["03-low.jpg", "Low", true],
-      ["07-low-2.jpg", "Full", true],
+      ["07-low-2.jpg", "Low", true],
       ["08-mid.jpg", "Full"],
       ["06-mostly-full.jpg", "Full"],
       ["05-full-again.jpg", "Full"],
@@ -147,7 +147,7 @@ export async function measureSet(
       `${set.name}: stocked photo not valid (${stocked.warnings})`,
     );
   const full = stocked.occupancy_ratio;
-  const settings = settingsSchema.parse({ ...scaleThresholds(full) });
+  const settings = await calibratedSettings(settingsSchema.parse({}), stocked);
   const rows: Measured[] = [];
   for (const [file, expected, info] of set.frames) {
     const r = await detect(

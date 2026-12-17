@@ -144,6 +144,7 @@ const defaultSettings = {
   full_threshold: 0.6,
   stocked_coverage: null,
   stocked_algorithm: null,
+  stocked_mask: null,
 };
 
 test("detect skips overlay encoding when overlay is false while keeping occupancy metrics identical", async () => {

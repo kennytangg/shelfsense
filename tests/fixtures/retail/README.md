@@ -17,11 +17,11 @@ Use similar-sized items, spread the gaps around (not always from the same end), 
 
 | Target | Leave this many | Avoid |
 | ------ | --------------- | ----- |
-| Empty  | 0 or 1          | 2, 3  |
-| Low    | 4 or 5          | 6     |
+| Empty  | 0               |       |
+| Low    | 1 to 5          | 6     |
 | Full   | 7 to 20         |       |
 
-The rule is Empty below 11%, Low from 11% to 30%, Full above 30%. Counts less than 5 points from 11% or 30% are refused, because the label would be a coin toss.
+The rule is Empty when nothing is left, Low from one item up to 30%, Full above 30%. Counts less than 5 points from 30% are refused, because the label would be a coin toss.
 
 Resize photos to about 1600 px wide before committing them. All photos in one setup must have the same proportions.
 

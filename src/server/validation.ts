@@ -25,6 +25,8 @@ export const settingsSchema = z
     stocked_coverage: z.number().gt(0).max(1).nullable().default(null),
     // Algorithm version that measured stocked_coverage; thresholds from another one are stale.
     stocked_algorithm: z.string().max(60).nullable().default(null),
+    // Where products belong: a base64 PNG mask taken from the fully stocked photo.
+    stocked_mask: z.string().max(1_000_000).nullable().default(null),
   })
   .refine(
     (s) => s.empty_threshold < s.full_threshold && s.morphology_size % 2 === 1,

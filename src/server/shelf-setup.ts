@@ -9,7 +9,7 @@ import {
   type Connection,
   type Row,
 } from "./database";
-import { scaleThresholds } from "./stocked-thresholds";
+import { calibratedSettings } from "./stocked-thresholds";
 import { writeAsset, cleanup } from "./storage";
 import { detect, ALGORITHM_VERSION, type RGB } from "./shelf-analysis";
 import { loadReference } from "./reference-images";
@@ -81,10 +81,13 @@ async function stockedZones(
   const exclude = zones.map((zone) => zone.roi);
   const calibrated: CalibratedZone[] = [];
   for (const zone of zones) {
-    const result = await detect(empty, stocked, zone.roi, settings, {
-      overlay: false,
-      exclude,
-    });
+    const result = await detect(
+      empty,
+      stocked,
+      zone.roi,
+      { ...settings, stocked_mask: null },
+      { overlay: false, exclude },
+    );
     if (result.outcome !== "Valid" || result.occupancy_ratio === null)
       throw new HttpError(
         422,
@@ -97,11 +100,7 @@ async function stockedZones(
     try {
       calibrated.push({
         ...zone,
-        settings: settingsSchema.parse({
-          ...settings,
-          ...scaleThresholds(result.occupancy_ratio),
-          stocked_algorithm: ALGORITHM_VERSION,
-        }),
+        settings: await calibratedSettings(settings, result),
       });
     } catch (e) {
       if (e instanceof HttpError)
@@ -159,6 +158,7 @@ async function carriedZones(
         full_threshold: before.full_threshold,
         stocked_coverage: before.stocked_coverage,
         stocked_algorithm: before.stocked_algorithm,
+        stocked_mask: before.stocked_mask,
       },
     };
   });

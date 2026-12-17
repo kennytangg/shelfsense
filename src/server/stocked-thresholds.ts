@@ -1,4 +1,6 @@
-import { HttpError, type Settings } from "./validation";
+import { HttpError, settingsSchema, type Settings } from "./validation";
+import { ALGORITHM_VERSION, type Detection } from "./shelf-analysis";
+import { encodeArea } from "./stocked-area";
 
 /** Below this, the stocked photo is indistinguishable from the empty one. */
 export const MIN_STOCKED_COVERAGE = 0.05;
@@ -27,6 +29,19 @@ export function scaleThresholds(
     full_threshold: FULL_LEVEL * coverage,
     stocked_coverage: coverage,
   };
+}
+
+/** A zone's settings once its fully stocked photo has been measured. */
+export async function calibratedSettings(
+  settings: Settings,
+  full: Detection,
+): Promise<Settings> {
+  return settingsSchema.parse({
+    ...settings,
+    ...scaleThresholds(full.occupancy_ratio ?? NaN),
+    stocked_algorithm: ALGORITHM_VERSION,
+    stocked_mask: full.mask ? await encodeArea(full.mask) : null,
+  });
 }
 
 /** Measured coverage as a whole percentage of the fully stocked photo, capped at 100. */

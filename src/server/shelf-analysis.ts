@@ -11,7 +11,8 @@ import {
 import { estimateGain, removeGain } from "./exposure";
 import { normalizeIllumination } from "./illumination";
 import { alignToReference } from "./alignment";
-export const ALGORITHM_VERSION = "empty-reference-lab/2.2";
+import { decodeArea } from "./stocked-area";
+export const ALGORITHM_VERSION = "empty-reference-lab/2.3";
 export const MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_PIXELS = 20_000_000;
 export type RGB = { data: Buffer; width: number; height: number };
@@ -62,7 +63,14 @@ export async function decode(bytes: Buffer, managed = false): Promise<RGB> {
     );
   }
 }
-export function classify(ratio: number, s: Settings) {
+/** One patch of stock this large, as a share of the full photo's coverage, is an item. */
+const ITEM_PATCH = 0.03;
+/** `largestPatch`: the biggest connected area of stock, as a share of the zone. */
+export function classify(ratio: number, s: Settings, largestPatch = 0) {
+  const hasItem =
+    s.stocked_coverage !== null &&
+    largestPatch >= ITEM_PATCH * s.stocked_coverage;
+  if (ratio < s.empty_threshold && hasItem) return "Low";
   return ratio < s.empty_threshold
     ? "Empty"
     : ratio <= s.full_threshold
@@ -256,6 +264,29 @@ export async function detect(
           : 0;
       if (maskData[p]) count++;
     }
+    const area = settings.stocked_mask
+      ? await decodeArea(settings.stocked_mask, width, height)
+      : null;
+    let largestPatch = 0;
+    if (area) {
+      count = 0;
+      for (let p = 0; p < raw.length; p++) {
+        if (!area[p]) maskData[p] = 0;
+        if (maskData[p]) count++;
+      }
+      const patches = cv.connectedComponentsWithStats(
+        mask,
+        labels,
+        stats,
+        centroids,
+      );
+      const sizes = stats.data32S;
+      for (let label = 1; label < patches; label++)
+        largestPatch = Math.max(
+          largestPatch,
+          sizes[label * 5 + cv.CC_STAT_AREA] / raw.length,
+        );
+    }
     const ratio = count / raw.length;
     let overlayOut: RGB | undefined;
     if (options.overlay !== false) {
@@ -301,7 +332,7 @@ export async function detect(
     }
     return {
       outcome: "Valid",
-      classification: classify(ratio, settings),
+      classification: classify(ratio, settings, largestPatch),
       occupancy_ratio: ratio,
       warnings: [],
       duration_ms: performance.now() - start,
