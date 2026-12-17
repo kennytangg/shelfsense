@@ -6,7 +6,10 @@ export default function Page() {
       </h1>
       <ol className="list-decimal space-y-4 pl-7 [&_li]:pl-2">
         <li>Add a shelf.</li>
-        <li>Upload two photos: the shelf empty, and the shelf full.</li>
+        <li>
+          Upload two photos, the shelf empty and the shelf full, then draw a box
+          around the shelf.
+        </li>
         <li>
           Any time you want to know the stock, press{" "}
           <strong>Check stock</strong> and upload a new photo.

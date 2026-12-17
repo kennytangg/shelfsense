@@ -64,6 +64,8 @@ export function ZoneEditor({
 }: ZoneEditorProps) {
   const [selectedKey, setSelectedKey] = useState(zones[0]?.key);
   const [rowCount, setRowCount] = useState(3);
+  // One box is enough for most shelves; zones open on request.
+  const [showZones, setShowZones] = useState(zones.length > 1);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const selected = zones.find((z) => z.key === selectedKey) ?? zones[0];
   const patch = (key: string, changes: Partial<DraftZone>) =>
@@ -90,10 +92,12 @@ export function ZoneEditor({
       role="region"
       className="workflow-panel min-w-0 gap-4 p-4 text-base leading-6 shadow-none"
     >
-      <h2 className="text-lg font-bold leading-6">Area to monitor</h2>
+      <h2 className="text-lg font-bold leading-6">
+        3. Draw a box around the shelf
+      </h2>
       <p className="text-sm leading-5 text-muted-foreground">
-        The whole photo is used unless you drag an outline around the shelf. To
-        track each row separately, outline the shelf and split it into rows.
+        Drag on the photo. Only what is inside the box counts as stock, so leave
+        out the floor, ceiling, windows and lights.
       </p>
       {!preview && <PhotoFrame>Upload an empty photo first.</PhotoFrame>}
       {preview && (
@@ -172,85 +176,113 @@ export function ZoneEditor({
               shoppers.
             </p>
           )}
-          <fieldset className="grid gap-2" disabled={disabled}>
-            <legend className="mb-2 text-base font-bold leading-6">
-              Zones
-            </legend>
-            {zones.map((zone, i) => (
-              <div key={zone.key} className="flex items-center gap-2">
-                <label className="grid min-h-11 min-w-11 place-items-center">
-                  <input
-                    type="radio"
-                    name="selected-zone"
-                    className="size-4 accent-primary"
-                    aria-label={`Edit ${zone.name || `zone ${i + 1}`} on the photo`}
-                    checked={zone.key === selected?.key}
-                    onChange={() => setSelectedKey(zone.key)}
-                  />
-                </label>
-                <Input
-                  aria-label={`Name of zone ${i + 1}`}
-                  maxLength={120}
-                  value={zone.name}
-                  onFocus={() => setSelectedKey(zone.key)}
-                  onChange={(e) => patch(zone.key, { name: e.target.value })}
-                />
-                {zones.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${zone.name || `zone ${i + 1}`}`}
-                    onClick={() =>
-                      onChange(zones.filter((z) => z.key !== zone.key))
-                    }
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-            {selected && !selected.roi && (
-              <p className="text-sm leading-5 text-muted-foreground">
-                Drag on the photo to draw {selected.name}.
-              </p>
-            )}
-          </fieldset>
-          <div className="flex flex-wrap items-end gap-2">
-            <Label className="grid gap-2 text-sm leading-5">
-              Number of rows
-              <Input
-                type="number"
-                className="w-24"
-                min={1}
-                max={MAX_ZONES}
-                value={rowCount}
+          {!showZones && (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Button
+                variant="outline"
                 disabled={disabled}
-                onChange={(e) => setRowCount(Number(e.target.value))}
-              />
-            </Label>
-            <Button variant="outline" disabled={disabled} onClick={split}>
-              Split into rows
-            </Button>
-            <Button
-              variant="outline"
-              disabled={disabled || zones.length >= MAX_ZONES}
-              onClick={add}
-            >
-              Add zone
-            </Button>
-            <Button
-              variant="outline"
-              disabled={disabled}
-              onClick={() => {
-                const first = zones[0];
-                onChange([{ ...first, roi: WHOLE_PHOTO }]);
-                setSelectedKey(first.key);
-              }}
-            >
-              Use entire image
-            </Button>
-          </div>
+                onClick={() => {
+                  const first = zones[0];
+                  onChange([{ ...first, roi: WHOLE_PHOTO }]);
+                  setSelectedKey(first.key);
+                }}
+              >
+                Use entire image
+              </Button>
+              <Button
+                variant="link"
+                className="min-h-11 px-0"
+                onClick={() => setShowZones(true)}
+              >
+                Split into zones (optional)
+              </Button>
+            </div>
+          )}
+          {showZones && (
+            <>
+              <fieldset className="grid gap-2" disabled={disabled}>
+                <legend className="mb-2 text-base font-bold leading-6">
+                  Zones
+                </legend>
+                {zones.map((zone, i) => (
+                  <div key={zone.key} className="flex items-center gap-2">
+                    <label className="grid min-h-11 min-w-11 place-items-center">
+                      <input
+                        type="radio"
+                        name="selected-zone"
+                        className="size-4 accent-primary"
+                        aria-label={`Edit ${zone.name || `zone ${i + 1}`} on the photo`}
+                        checked={zone.key === selected?.key}
+                        onChange={() => setSelectedKey(zone.key)}
+                      />
+                    </label>
+                    <Input
+                      aria-label={`Name of zone ${i + 1}`}
+                      maxLength={120}
+                      value={zone.name}
+                      onFocus={() => setSelectedKey(zone.key)}
+                      onChange={(e) =>
+                        patch(zone.key, { name: e.target.value })
+                      }
+                    />
+                    {zones.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove ${zone.name || `zone ${i + 1}`}`}
+                        onClick={() =>
+                          onChange(zones.filter((z) => z.key !== zone.key))
+                        }
+                      >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                {selected && !selected.roi && (
+                  <p className="text-sm leading-5 text-muted-foreground">
+                    Drag on the photo to draw {selected.name}.
+                  </p>
+                )}
+              </fieldset>
+              <div className="flex flex-wrap items-end gap-2">
+                <Label className="grid gap-2 text-sm leading-5">
+                  Number of rows
+                  <Input
+                    type="number"
+                    className="w-24"
+                    min={1}
+                    max={MAX_ZONES}
+                    value={rowCount}
+                    disabled={disabled}
+                    onChange={(e) => setRowCount(Number(e.target.value))}
+                  />
+                </Label>
+                <Button variant="outline" disabled={disabled} onClick={split}>
+                  Split into rows
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={disabled || zones.length >= MAX_ZONES}
+                  onClick={add}
+                >
+                  Add zone
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={disabled}
+                  onClick={() => {
+                    const first = zones[0];
+                    onChange([{ ...first, roi: WHOLE_PHOTO }]);
+                    setSelectedKey(first.key);
+                  }}
+                >
+                  Use entire image
+                </Button>
+              </div>
+            </>
+          )}
         </>
       )}
     </Card>
