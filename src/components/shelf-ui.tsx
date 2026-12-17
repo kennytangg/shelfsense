@@ -14,8 +14,11 @@ import { cn } from "@/lib/utils";
 export function Status({
   status,
   percent = null,
+  size = "default",
 }: {
   status: string;
+  /** "large" for the one answer a page exists to give. */
+  size?: "default" | "large";
   /** How stocked the reading was, so "Full" at 41% does not read as nearly full. */
   percent?: number | null;
 }) {
@@ -36,9 +39,14 @@ export function Status({
         value === "Full" && "bg-success-background text-success",
         value === "Low" && "bg-warning-background text-warning",
         value === "Empty" && "bg-danger-background text-destructive",
+        size === "large" &&
+          "h-auto gap-2 px-4 py-2 text-2xl font-bold leading-8 [&>svg]:size-6!",
       )}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <Icon
+        className={cn("shrink-0", size === "large" ? "size-6" : "size-3.5")}
+        aria-hidden="true"
+      />
       {status}
       {percent !== null && (
         <span className="font-bold tabular-nums">· {percent}%</span>

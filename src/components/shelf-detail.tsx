@@ -128,9 +128,9 @@ export function ShelfDetail({
             role="region"
             className="my-6 gap-4 p-4 text-base leading-6 shadow-none"
           >
-            <div className="flex flex-col items-start justify-between gap-3 min-[400px]:flex-row">
+            <div className="grid justify-items-start gap-3">
               <div>
-                <h2 className="text-lg font-bold leading-6">
+                <h2 className="text-sm font-bold leading-5 text-muted-foreground">
                   {failed
                     ? shelf.current
                       ? "Previous valid result"
@@ -144,6 +144,7 @@ export function ShelfDetail({
                 )}
               </div>
               <Status
+                size="large"
                 percent={
                   shelf.zones.length === 1 ? zonePercent(shelf.zones[0]) : null
                 }
@@ -170,13 +171,11 @@ export function ShelfDetail({
           </Card>
           {arrangement && <ShelfArrangement shelf={shelf} />}
           {shelf.current && (
-            <Disclosure
+            <ShelfComparison
               key={photoId ?? "latest"}
-              title="Compare with previous photo"
-              open={!!photoId}
-            >
-              <ShelfComparison shelfId={id} photoId={photoId} />
-            </Disclosure>
+              shelfId={id}
+              photoId={photoId}
+            />
           )}
           {(shelf.current || shelf.last_attempt_at) && (
             <Disclosure title="History">

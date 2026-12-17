@@ -95,7 +95,6 @@ export function ShelfCard({ shelf, highlighted }: ShelfCardProps) {
           <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span>
             {shelf.location}
-            {shelf.category ? ` · ${shelf.category}` : ""}
             {shelf.demo ? " · Sample shelf" : ""}
           </span>
         </p>

@@ -40,7 +40,6 @@ function shelfSummary(shelf: ShelfView) {
     identifier: shelf.identifier,
     name: shelf.name,
     location: shelf.location,
-    category: shelf.category,
     demo: shelf.demo,
     reference: shelf.reference ? { id: shelf.reference.id } : null,
     setup_outdated: shelf.setup_outdated,

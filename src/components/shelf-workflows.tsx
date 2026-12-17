@@ -14,31 +14,13 @@ import { LoadError, Notice, OUTDATED_SETUP } from "./shelf-ui";
 import { FilePicker } from "./image-upload";
 import { ShelfHeader, WorkflowProgress } from "./workflow-navigation";
 import { CalibrationForm } from "./shelf-calibration";
-const SHELF_TYPES = [
-  "Grocery",
-  "Drinks",
-  "Snacks",
-  "Bakery",
-  "Fresh produce",
-  "Health and beauty",
-  "Pharmacy",
-  "Household",
-  "Clothing and shoes",
-  "Electronics",
-  "Other",
-];
 export function NewShelf() {
   const router = useRouter();
   const client = useQueryClient();
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
-  const [category, setCategory] = useState("");
   const mutation = useMutation({
-    mutationFn: () =>
-      api<Shelf>(
-        "/shelves",
-        json({ name, location, category: category || null }),
-      ),
+    mutationFn: () => api<Shelf>("/shelves", json({ name, location })),
     onSuccess: async (shelf) => {
       await client.invalidateQueries();
       router.push(`/shelves/${shelf.id}/setup`);
@@ -73,19 +55,6 @@ export function NewShelf() {
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
-        </Label>
-        <Label className="grid gap-2 text-base leading-6">
-          Shelf type (optional)
-          <select
-            className="min-h-11 w-full rounded-lg border bg-background px-3 text-base font-normal"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">Choose a type</option>
-            {SHELF_TYPES.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
         </Label>
         {mutation.isError && <Notice error>{mutation.error.message}</Notice>}
         <div className="flex flex-wrap items-center gap-4 [&>button]:max-sm:w-full">
@@ -170,11 +139,9 @@ function CheckForm({ shelf }: { shelf: Shelf }) {
   return (
     <>
       <p className="text-base leading-6">
-        Upload a current photo to update the stock estimate. Use the same camera
-        position and lighting as the empty shelf photo below, with the whole
-        monitored area visible.
+        Take it from the same spot as the empty photo.
       </p>
-      <div className="check-layout mt-4 grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+      <div className="check-layout mt-4 grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card
           role="region"
           className="workflow-panel min-w-0 gap-4 p-4 text-base leading-6 shadow-none"
@@ -204,7 +171,9 @@ function CheckForm({ shelf }: { shelf: Shelf }) {
           role="region"
           className="workflow-panel min-w-0 gap-4 p-4 text-base leading-6 shadow-none"
         >
-          <h2 className="text-lg font-bold leading-6">Empty shelf photo</h2>
+          <h2 className="text-sm font-bold leading-5 text-muted-foreground">
+            Empty shelf photo
+          </h2>
 
           <PhotoFrame>
             <img

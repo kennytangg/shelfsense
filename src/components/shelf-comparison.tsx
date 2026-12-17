@@ -8,6 +8,7 @@ import {
   type ComparisonPhoto,
   type ZoneComparison,
 } from "./api-client";
+import { Disclosure } from "./shelf-detail-sections";
 import { LoadError, Status } from "./shelf-ui";
 import { Card } from "./ui/card";
 
@@ -195,31 +196,34 @@ export function ShelfComparison({ shelfId, photoId }: ShelfComparisonProps) {
   const { photo, zones } = query.data!;
   if (!photo) return null;
   const nothingEarlier = zones.every((zone) => !zone.before);
+  // Nothing to offer until there are two photos, unless one was asked for by link.
+  if (nothingEarlier && !photoId) return null;
   const reasons = [...new Set(zones.map((zone) => zone.reason))];
   return (
-    <Card
-      id="comparison"
-      role="region"
-      aria-label="Photo comparison"
-      className="my-6 scroll-mt-4 gap-4 p-4 text-base leading-6 shadow-none"
-    >
-      <h2 className="text-lg font-bold leading-6">
-        Changes since the previous photo
-      </h2>
-      {nothingEarlier && reasons.length === 1 ? (
-        <p className="text-sm leading-5 text-muted-foreground">{reasons[0]}</p>
-      ) : (
-        <ul className="divide-y text-sm leading-5">
-          {zones.map((zone) => (
-            <ZoneChange
-              key={zone.zone_id}
-              zone={zone}
-              named={zones.length > 1}
-            />
-          ))}
-        </ul>
-      )}
-      <PhotoPairs current={photo} zones={zones} />
-    </Card>
+    <Disclosure title="Compare with previous photo" open={!!photoId}>
+      <Card
+        id="comparison"
+        role="region"
+        aria-label="Photo comparison"
+        className="my-6 scroll-mt-4 gap-4 p-4 text-base leading-6 shadow-none"
+      >
+        {nothingEarlier && reasons.length === 1 ? (
+          <p className="text-sm leading-5 text-muted-foreground">
+            {reasons[0]}
+          </p>
+        ) : (
+          <ul className="divide-y text-sm leading-5">
+            {zones.map((zone) => (
+              <ZoneChange
+                key={zone.zone_id}
+                zone={zone}
+                named={zones.length > 1}
+              />
+            ))}
+          </ul>
+        )}
+        <PhotoPairs current={photo} zones={zones} />
+      </Card>
+    </Disclosure>
   );
 }

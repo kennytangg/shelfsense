@@ -51,13 +51,15 @@ function Row({
       {analysis.classification && (
         <>
           <Status status={analysis.classification} percent={row.percent} />
-          <Link
-            className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4"
-            href={`/shelves/${shelfId}?photo=${analysis.input.id}#comparison`}
-            aria-label={`Compare photo from ${when}${zoned ? `, ${analysis.zone_name}` : ""}`}
-          >
-            Compare
-          </Link>
+          {!row.first && (
+            <Link
+              className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4"
+              href={`/shelves/${shelfId}?photo=${analysis.input.id}#comparison`}
+              aria-label={`Compare photo from ${when}${zoned ? `, ${analysis.zone_name}` : ""}`}
+            >
+              Compare
+            </Link>
+          )}
         </>
       )}
     </li>
@@ -87,7 +89,6 @@ export function ShelfHistory({ shelfId }: { shelfId: string }) {
       aria-label="Check history"
       className="my-6 gap-4 p-4 text-base leading-6 shadow-none"
     >
-      <h2 className="text-lg font-bold leading-6">Check history</h2>
       <ol className="divide-y text-sm leading-5">
         {historyRows(query.data).map((row) => (
           <Row

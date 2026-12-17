@@ -45,14 +45,20 @@ export function CalibrationForm({
   const client = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [stocked, setStocked] = useState<File | null>(null);
-  const [preview, setPreview] = useState(shelf.reference?.url || "");
+  // Only clears the slot on screen; the saved photo stays until a new setup is saved.
+  const [removedSaved, setRemovedSaved] = useState(false);
+  const savedUrl = (!removedSaved && shelf.reference?.url) || "";
+  const [preview, setPreview] = useState(savedUrl);
   const [zones, setZones] = useState(() => initialZones(shelf));
   useEffect(() => {
-    if (!file) return;
+    if (!file) {
+      setPreview(savedUrl);
+      return;
+    }
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [file]);
+  }, [file, savedUrl]);
   const missing = missingStep({
     empty: !!preview,
     full: !!stocked,
@@ -100,13 +106,26 @@ export function CalibrationForm({
           A photo with nothing on the shelf and no people in view.
         </p>
         <FilePicker
-          existingPreview={shelf.reference?.url}
+          existingPreview={savedUrl}
           file={file}
           setFile={setFile}
           disabled={mutation.isPending}
           prompt="Choose an empty reference photo"
           cameraFor="empty reference"
         />
+        {preview && (
+          <Button
+            variant="outline"
+            disabled={mutation.isPending}
+            aria-label="Remove photo of the empty shelf"
+            onClick={() => {
+              setFile(null);
+              setRemovedSaved(true);
+            }}
+          >
+            Remove photo
+          </Button>
+        )}
       </Card>
       <Card
         role="region"
@@ -128,9 +147,10 @@ export function CalibrationForm({
           <Button
             variant="outline"
             disabled={mutation.isPending}
+            aria-label="Remove photo of the full shelf"
             onClick={() => setStocked(null)}
           >
-            Remove stocked photo
+            Remove photo
           </Button>
         )}
       </Card>

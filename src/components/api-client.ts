@@ -155,7 +155,6 @@ export type ShelfSummaryFields = {
   active_alert: { id: string } | null;
 };
 export type OverviewShelf = ShelfSummaryFields & {
-  category?: string | null;
   demo: boolean;
   zones: OverviewZone[];
 };
