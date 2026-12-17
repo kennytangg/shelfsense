@@ -54,7 +54,12 @@ export function releaseTempUploads(
     await upload.remove().catch(() => {});
   });
 }
-async function imageRequest(request: Request, id: string, op: string) {
+export async function imageRequest(
+  request: Request,
+  id: string,
+  op: string,
+  readUpload: typeof uploadedBytes = uploadedBytes,
+) {
   if (request.headers.get("content-type")?.includes("application/json")) {
     const payload = await body(request),
       reuse =
@@ -69,9 +74,9 @@ async function imageRequest(request: Request, id: string, op: string) {
     // The two blob downloads are independent, so they run concurrently.
     const [first, second] = await timed("blob-read", () =>
       Promise.allSettled([
-        token ? uploadedBytes(token, id, op) : Promise.resolve(undefined),
+        token ? readUpload(token, id, op) : Promise.resolve(undefined),
         stockedToken
-          ? uploadedBytes(stockedToken, id, "stocked")
+          ? readUpload(stockedToken, id, "stocked")
           : Promise.resolve(undefined),
       ]),
     );
@@ -94,7 +99,8 @@ async function imageRequest(request: Request, id: string, op: string) {
       stocked,
       config: payload.config,
       version: payload.calibration_version,
-      deduplicate: true,
+      // Staff may check the same photo again; only the folder watcher skips repeats.
+      deduplicate: payload.ingestion === true,
       reuseReference: reuse,
       expectedVersion:
         uploaded?.expectedVersion ??
