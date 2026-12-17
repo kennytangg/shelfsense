@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "./shelf-ui";
 import { useOverview } from "./use-overview";
+import { useLocationHash } from "./use-location-hash";
 import { problemItems, restockingItems } from "./dashboard-alerts";
 export function Workspace({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -10,6 +11,14 @@ export function Workspace({ children }: { children: React.ReactNode }) {
   const attention =
     restockingItems(shelves).length + problemItems(shelves).length;
   const isCollection = pathname === "/";
+  const hash = useLocationHash();
+  const onAlerts = isCollection && hash === "#alerts";
+  const isCurrent = (href: string) => {
+    if (href === "/#alerts") return onAlerts;
+    if (href === "/")
+      return (isCollection && !onAlerts) || pathname.startsWith("/shelves/");
+    return pathname === href;
+  };
   return (
     <div className="mx-auto max-w-[90rem] px-4 pb-12 sm:px-8">
       <a
@@ -35,15 +44,23 @@ export function Workspace({ children }: { children: React.ReactNode }) {
               className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-muted-foreground underline-offset-4 hover:underline aria-[current=page]:bg-secondary sm:aria-[current=page]:bg-transparent aria-[current=page]:font-bold aria-[current=page]:text-foreground aria-[current=page]:underline"
               key={href}
               href={href}
-              aria-current={
-                (
-                  href === "/"
-                    ? pathname === "/" || pathname.startsWith("/shelves/")
-                    : pathname === href
-                )
-                  ? "page"
-                  : undefined
-              }
+              aria-current={isCurrent(href) ? "page" : undefined}
+              onClick={(event) => {
+                // Link drops navigations that only add or remove the hash.
+                const modified =
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey;
+                const hashOnly =
+                  isCollection && !window.location.search && href !== "/help";
+                if (modified || !hashOnly) return;
+                event.preventDefault();
+                if (window.location.hash !== (href === "/" ? "" : "#alerts"))
+                  window.history.pushState(null, "", href);
+                if (href === "/") window.scrollTo(0, 0);
+                else document.getElementById("alerts")?.scrollIntoView();
+              }}
             >
               {label}
               {label === "Alerts" && attention > 0 && (

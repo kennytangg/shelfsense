@@ -130,6 +130,22 @@ test.describe("Dashboard", () => {
     await expect(page).toHaveURL("/#alerts");
     await expect(alertsPanel(page)).toBeInViewport();
     const current = mainNavigation(page).locator("a[aria-current=page]");
+    await expect(current).toHaveText(/^Alerts/);
+
+    await page.reload();
+    await expect(current).toHaveText(/^Alerts/);
+
+    await mainNavigation(page).getByRole("link", { name: "Shelves" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(current).toHaveText("Shelves");
+
+    await mainNavigation(page)
+      .getByRole("link", { name: /^Alerts/ })
+      .click();
+    await expect(current).toHaveText(/^Alerts/);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/");
     await expect(current).toHaveText("Shelves");
   });
 
