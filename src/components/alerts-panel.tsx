@@ -5,13 +5,6 @@ import type { PriorityEntry, RestockingItem } from "./dashboard-alerts";
 import { Status } from "./shelf-ui";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
-import { cn } from "@/lib/utils";
-
-function border(entry: PriorityEntry) {
-  if (entry.restocking.some((item) => item.severity === "Empty"))
-    return "border-destructive/50 bg-danger-background/40";
-  return "border-warning/50 bg-warning-background/40";
-}
 
 function Restocking({ item, name }: { item: RestockingItem; name: string }) {
   const since = item.firstDetected ?? item.lastDetected;
@@ -28,13 +21,13 @@ function Restocking({ item, name }: { item: RestockingItem; name: string }) {
 
 function Entry({ entry }: { entry: PriorityEntry }) {
   return (
-    <li className={cn("grid gap-3 rounded-lg border-2 p-3", border(entry))}>
+    <li className="grid gap-3 rounded-lg border p-3">
       <p className="min-w-0 text-base font-bold leading-6 wrap-anywhere">
         {entry.name}
       </p>
       {entry.problems.map((problem) => (
         <div key={problem.label} className="grid gap-1">
-          <p className="font-bold text-warning">{problem.label}</p>
+          <p className="font-bold">{problem.label}</p>
           {problem.detail && (
             <p className="text-muted-foreground wrap-anywhere">
               {problem.detail}
@@ -45,7 +38,7 @@ function Entry({ entry }: { entry: PriorityEntry }) {
       {entry.restocking.map((item) => (
         <Restocking key={item.key} item={item} name={entry.name} />
       ))}
-      <Button asChild className="min-h-11 w-full">
+      <Button asChild variant="outline" className="min-h-11 w-full">
         <Link href={entry.href} aria-label={`${entry.action}: ${entry.name}`}>
           {entry.action}
         </Link>
