@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests and static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run format:check
+      # API tests skip here without a database; the integration job runs them.
+      - run: npm test
+      # Fails below 85% once tests/fixtures/retail/manifest.json exists; prints SKIPPED until then.
+      - run: npm run eval
+
+  integration:
+    name: Integration tests (API and PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: &database
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: shelfsense_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shelfsense_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env: &database-env
+      TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/shelfsense_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integration
+
+  system:
+    name: System tests (production build in a browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services: *database
+    env: *database-env
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: e2e/.artifacts
+          include-hidden-files: true
