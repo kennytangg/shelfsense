@@ -1,4 +1,8 @@
-import { newProblems, problemKeys } from "../src/components/dashboard-alerts";
+import {
+  newProblems,
+  priorityList,
+  problemKeys,
+} from "../src/components/dashboard-alerts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OverviewShelf, OverviewZone } from "../src/components/api-client";
@@ -121,6 +125,7 @@ test("photo and setup problems are listed separately from restocking", () => {
       label: "Photo needs review",
       detail: "Photo is too blurred.",
       href: "/shelves/s1/check",
+      action: "Check stock",
     },
     {
       shelfId: "s2",
@@ -128,6 +133,7 @@ test("photo and setup problems are listed separately from restocking", () => {
       label: "Setup needs updating",
       detail: null,
       href: "/shelves/s2/setup",
+      action: "Update setup",
     },
   ]);
 });
@@ -173,6 +179,7 @@ test("possible misplaced items are a problem, naming the zones", () => {
       label: "Possible misplaced items",
       detail: "Top row",
       href: "/shelves/s1?arrangement=1",
+      action: "Review items",
     },
     {
       shelfId: "s2",
@@ -180,6 +187,7 @@ test("possible misplaced items are a problem, naming the zones", () => {
       label: "Possible misplaced items",
       detail: null,
       href: "/shelves/s2?arrangement=1",
+      action: "Review items",
     },
   ]);
 });
@@ -203,10 +211,72 @@ test("only problems that appeared since the last update are new", () => {
     label: "Photo needs review",
     detail: null,
     href: "/shelves/a/check",
+    action: "Check stock",
   };
   const misplaced = { ...review, label: "Possible misplaced items" };
   assert.deepEqual(newProblems(null, [review]), []);
   assert.deepEqual(newProblems(problemKeys([review]), [review, misplaced]), [
     misplaced,
   ]);
+});
+
+const task = (shelfId: string, severity = "Low") => ({
+  key: `${shelfId}-${severity}`,
+  shelfId,
+  alertId: `${shelfId}-${severity}`,
+  zoneId: `${shelfId}-zone`,
+  title: shelfId,
+  severity,
+  percent: null,
+  firstDetected: null,
+  lastDetected: null,
+  href: `/shelves/${shelfId}/check`,
+});
+const outdated = (shelfId: string) => ({
+  shelfId,
+  title: shelfId,
+  label: "Setup needs updating",
+  detail: null,
+  href: `/shelves/${shelfId}/setup`,
+  action: "Update setup",
+});
+
+test("a shelf that needs restocking and has a problem is listed once", () => {
+  const list = priorityList(
+    [{ id: "shoes", name: "Shoes" }],
+    [task("shoes", "Empty")],
+    [outdated("shoes")],
+  );
+  assert.equal(list.length, 1);
+  assert.equal(list[0].restocking.length, 1);
+  assert.equal(list[0].problems.length, 1);
+});
+
+test("problems come first, then Empty, then Low", () => {
+  const shelves = ["low", "empty", "broken"].map((id) => ({ id, name: id }));
+  const list = priorityList(
+    shelves,
+    [task("empty", "Empty"), task("low")],
+    [outdated("broken")],
+  );
+  assert.deepEqual(
+    list.map((entry) => entry.shelfId),
+    ["broken", "empty", "low"],
+  );
+});
+
+test("the one button does what has to happen next", () => {
+  const shelves = ["a", "b"].map((id) => ({ id, name: id }));
+  const list = priorityList(shelves, [task("a"), task("b")], [outdated("a")]);
+  assert.deepEqual(
+    list.map((entry) => [entry.action, entry.href]),
+    [
+      ["Update setup", "/shelves/a/setup"],
+      ["Check stock", "/shelves/b/check"],
+    ],
+  );
+});
+
+test("shelves with nothing wrong are not listed", () => {
+  assert.deepEqual(priorityList([{ id: "a", name: "A" }], [], []), []);
 });

@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { date } from "./api-client";
 import { AlertToast } from "./alert-toast";
 import { AlertsPanel } from "./alerts-panel";
-import { problemItems, restockingItems } from "./dashboard-alerts";
+import {
+  priorityList,
+  problemItems,
+  restockingItems,
+} from "./dashboard-alerts";
 import { ShelfCard } from "./shelf-card";
 import { ShelvesSkeleton } from "./shelf-skeleton";
 import {
@@ -126,7 +130,9 @@ export function DashboardView({ status = "" }: { status?: string }) {
       {loaded && hasShelves && (
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 lg:order-last">
-            <AlertsPanel restocking={restocking} problems={problems} />
+            <AlertsPanel
+              entries={priorityList(shelves, restocking, problems)}
+            />
           </div>
           <div className="min-w-0 [&>ul:first-child]:mt-0">
             <StatusTiles counts={summary} status={status} />

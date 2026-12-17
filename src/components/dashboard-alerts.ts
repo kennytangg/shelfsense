@@ -4,6 +4,7 @@ import { shelfPresentation } from "./shelf-presentation";
 
 export type RestockingItem = {
   key: string;
+  shelfId: string;
   /** Null for a Low or Empty reading whose task was closed by a past restock report. */
   alertId: string | null;
   zoneId: string;
@@ -21,6 +22,8 @@ export type ProblemItem = {
   label: string;
   detail: string | null;
   href: string;
+  /** What the button that deals with this problem says. */
+  action: string;
 };
 
 function restockingItem(
@@ -33,6 +36,7 @@ function restockingItem(
   return [
     {
       key: alert?.id ?? zone.id,
+      shelfId: shelf.id,
       alertId: alert?.id ?? null,
       zoneId: zone.id,
       title:
@@ -75,13 +79,14 @@ function misplacedItem(shelf: OverviewShelf): ProblemItem[] {
           ? zones.map((zone) => zone.name).join(", ")
           : null,
       href: `/shelves/${shelf.id}?arrangement=1`,
+      action: "Review items",
     },
   ];
 }
 
 export function problemItems(shelves: readonly OverviewShelf[]): ProblemItem[] {
   return shelves.flatMap((shelf) => {
-    const { exception, href } = shelfPresentation(shelf);
+    const { exception, href, action } = shelfPresentation(shelf);
     const photo: ProblemItem[] = exception
       ? [
           {
@@ -90,6 +95,7 @@ export function problemItems(shelves: readonly OverviewShelf[]): ProblemItem[] {
             label: exception,
             detail: shelf.setup_outdated ? null : shelf.last_error,
             href,
+            action,
           },
         ]
       : [];
@@ -136,4 +142,47 @@ export function newProblems(
 ): ProblemItem[] {
   if (!previous) return [];
   return items.filter((item) => !previous.has(problemKey(item)));
+}
+
+/** Everything wrong with one shelf, and the single next step for it. */
+export type PriorityEntry = {
+  shelfId: string;
+  name: string;
+  problems: ProblemItem[];
+  restocking: RestockingItem[];
+  action: string;
+  href: string;
+};
+
+function priority(entry: PriorityEntry) {
+  if (entry.problems.length) return 0;
+  return entry.restocking.some((item) => item.severity === "Empty") ? 1 : 2;
+}
+
+/** One entry per shelf that needs attention: problems first, then Empty, then Low. */
+export function priorityList(
+  shelves: readonly { id: string; name: string }[],
+  restocking: readonly RestockingItem[],
+  problems: readonly ProblemItem[],
+): PriorityEntry[] {
+  return shelves
+    .flatMap((shelf) => {
+      const own = {
+        problems: problems.filter((item) => item.shelfId === shelf.id),
+        restocking: restocking.filter((item) => item.shelfId === shelf.id),
+      };
+      const [problem] = own.problems,
+        [task] = own.restocking;
+      if (!problem && !task) return [];
+      return [
+        {
+          shelfId: shelf.id,
+          name: shelf.name,
+          ...own,
+          action: problem?.action ?? "Check stock",
+          href: problem?.href ?? task.href,
+        },
+      ];
+    })
+    .sort((a, b) => priority(a) - priority(b));
 }
