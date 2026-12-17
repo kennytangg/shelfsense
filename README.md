@@ -55,6 +55,4 @@ Hosted on Vercel with a Neon PostgreSQL database and a private Vercel Blob store
 - `OPERATOR_USERNAME`
 - `OPERATOR_PASSWORD`
 
-Optional, for alert messages outside the app: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, or `ALERT_WEBHOOK_URL` (an https Slack, Discord or Google Chat webhook).
-
 Run `npm run migrate` against the target database at release time; migrations do not run per request.

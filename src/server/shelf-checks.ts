@@ -34,13 +34,8 @@ import {
   placementSchema,
 } from "./validation";
 import { timed } from "./timing";
-import { percentOfFull } from "./stocked-thresholds";
-import type { AlertEvent } from "./notify";
 
-/** What changed for staff: a new alert, or one that went from Low to Empty. */
-type AlertChange = "opened" | "worsened" | null;
-
-async function updateAlert(analysis: Row, c: Connection): Promise<AlertChange> {
+async function updateAlert(analysis: Row, c: Connection): Promise<void> {
   const alert = await activeAlert(analysis.zone_id, c);
   if (analysis.classification === "Full") {
     if (alert)
@@ -54,7 +49,7 @@ async function updateAlert(analysis: Row, c: Connection): Promise<AlertChange> {
         },
         c,
       );
-    return null;
+    return;
   }
   if (alert) {
     await update(
@@ -67,9 +62,7 @@ async function updateAlert(analysis: Row, c: Connection): Promise<AlertChange> {
       },
       c,
     );
-    return alert.severity === "Low" && analysis.classification === "Empty"
-      ? "worsened"
-      : null;
+    return;
   }
   await insert(
     "alerts",
@@ -85,7 +78,6 @@ async function updateAlert(analysis: Row, c: Connection): Promise<AlertChange> {
     },
     c,
   );
-  return "opened";
 }
 
 export type AnalysisOptions = {
@@ -275,7 +267,7 @@ async function insertZoneAnalysis(
   crop: ROI,
   createdAt: Date,
   c: Connection,
-): Promise<{ id: string; change: AlertChange }> {
+): Promise<string> {
   for (const asset of [evidence.overlay, evidence.mask])
     if (asset) await insert("image_assets", asset, c);
   const { result } = item;
@@ -311,7 +303,6 @@ async function insertZoneAnalysis(
     },
     c,
   );
-  let change: AlertChange = null;
   if (result.outcome === "Valid") {
     await update(
       "zones",
@@ -319,57 +310,9 @@ async function insertZoneAnalysis(
       { latest_valid_analysis_id: analysis.id, updated_at: new Date() },
       c,
     );
-    change = await updateAlert(analysis, c);
+    await updateAlert(analysis, c);
   }
-  return { id: analysis.id as string, change };
-}
-
-function alertEvent(shelf: Row, zones: Row[], item: ZoneResult): AlertEvent {
-  return {
-    shelfId: shelf.id,
-    title: zones.length > 1 ? `${shelf.name} · ${item.zone.name}` : shelf.name,
-    severity: item.result.classification as "Low" | "Empty",
-    percentOfFull: percentOfFull(
-      item.result.occupancy_ratio,
-      settingsSchema.parse(item.zone.settings).stocked_coverage,
-    ),
-  };
-}
-
-/**
- * Problems staff have not been told about yet: the first unreadable photo after a
- * good one, and zones that just started looking misplaced. Call before publishing.
- */
-async function issueEvents(
-  shelf: Row,
-  zones: Row[],
-  measured: ZoneResult[],
-  c: Connection,
-): Promise<AlertEvent[]> {
-  const events: AlertEvent[] = [];
-  const unreadable = measured.some((m) => m.result.outcome !== "Valid");
-  if (unreadable && !shelf.last_error)
-    events.push({
-      shelfId: shelf.id,
-      title: shelf.name,
-      issue: "the latest photo could not be checked",
-    });
-  for (const item of measured) {
-    if (item.placement?.status !== "Placement review") continue;
-    const [previous] = await query(
-      "SELECT a.placement_result FROM analyses a JOIN zones z ON z.latest_valid_analysis_id=a.id WHERE z.id=$1",
-      [item.zone.id],
-      c,
-    );
-    if (previous?.placement_result?.status === "Placement review") continue;
-    events.push({
-      shelfId: shelf.id,
-      title:
-        zones.length > 1 ? `${shelf.name} · ${item.zone.name}` : shelf.name,
-      issue: "possible misplaced items",
-    });
-  }
-  return events;
+  return analysis.id as string;
 }
 
 export async function analyze(
@@ -388,7 +331,7 @@ export async function analyzeWithStatus(
   id: string,
   image: RGB,
   options: AnalysisOptions = {},
-): Promise<{ id: string; duplicate: boolean; alerts: AlertEvent[] }> {
+): Promise<{ id: string; duplicate: boolean }> {
   const shelf = await getShelf(id),
     version = shelf.calibration_version;
   if (
@@ -397,7 +340,7 @@ export async function analyzeWithStatus(
   )
     throw new HttpError(409, "Calibration changed; retry the monitored image.");
   const existing = await findReceipt(id, version, options.digest);
-  if (existing) return { id: existing, duplicate: true, alerts: [] };
+  if (existing) return { id: existing, duplicate: true };
   const zones = await zonesOf(id);
   const keys: string[] = [];
   try {
@@ -419,13 +362,12 @@ export async function analyzeWithStatus(
             "Calibration changed during processing. Submit a new image.",
           );
         const duplicate = await findReceipt(id, version, options.digest, c);
-        if (duplicate) return { id: duplicate, duplicate: true, alerts: [] };
+        if (duplicate) return { id: duplicate, duplicate: true };
         await insert("image_assets", input, c);
         const createdAt = options.timestamp ?? new Date();
         const ids: string[] = [];
-        const alerts = await issueEvents(locked, zones, measured, c);
         for (const [i, item] of measured.entries()) {
-          const saved = await insertZoneAnalysis(
+          const analysisId = await insertZoneAnalysis(
             shelf,
             item,
             input,
@@ -434,8 +376,7 @@ export async function analyzeWithStatus(
             createdAt,
             c,
           );
-          ids.push(saved.id);
-          if (saved.change) alerts.push(alertEvent(shelf, zones, item));
+          ids.push(analysisId);
         }
         if (options.digest)
           await insert(
@@ -458,7 +399,7 @@ export async function analyzeWithStatus(
           },
           c,
         );
-        return { id: ids[0], duplicate: false, alerts };
+        return { id: ids[0], duplicate: false };
       }),
     );
     if (published.duplicate) await cleanup(keys);
