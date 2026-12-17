@@ -15,6 +15,7 @@
     "dev:next": "next dev --webpack --hostname 127.0.0.1",
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts && node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "eval": "node --conditions=react-server --import tsx scripts/eval.ts",
+    "eval:simulated": "node --conditions=react-server --import tsx scripts/simulate-retail.ts",
     "test:integration": "node --conditions=react-server --import tsx --test tests/api.test.ts tests/api-zones.test.ts tests/migration-zones.test.ts",
     "migrate": "node --conditions=react-server --import tsx scripts/migrate.ts",
     "initialize": "node --conditions=react-server --import tsx scripts/maintenance.ts initialize",

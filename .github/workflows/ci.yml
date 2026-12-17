@@ -26,6 +26,8 @@ jobs:
       - run: npm test
       # Fails below 85% once tests/fixtures/retail/manifest.json exists; prints SKIPPED until then.
       - run: npm run eval
+      # Generated shelf photos with exact item counts; fails below 85%.
+      - run: npm run eval:simulated
 
   integration:
     name: Integration tests (API and PostgreSQL)
