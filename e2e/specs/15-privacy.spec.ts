@@ -1,7 +1,11 @@
 import { test, expect } from "../support/test";
 import { ShelfApi, type ApiShelf } from "../support/api";
 import { SHELF_IMAGES } from "../support/fixtures";
-import { addShelfViaForm, selectFixtureArea } from "../support/ui";
+import {
+  addShelfViaForm,
+  selectFixtureArea,
+  openZoneEditor,
+} from "../support/ui";
 import { ENV, requiredEnv } from "../support/state";
 
 test.describe("Staff sign-in on a local server", () => {
@@ -13,8 +17,8 @@ test.describe("Staff sign-in on a local server", () => {
       extraHTTPHeaders: {},
     });
     for (const path of ["/", "/api/overview", "/media/anything.png"]) {
-      const response = await anonymous.get(path);
-      expect(response.status(), path).toBe(401);
+      const response = await anonymous.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(path === "/" ? 307 : 401);
     }
     await anonymous.dispose();
   });
@@ -27,7 +31,7 @@ test.describe("Staff sign-in on a local server", () => {
           "Basic " + Buffer.from("staff:not-the-password").toString("base64"),
       },
     });
-    expect((await wrong.get("/")).status()).toBe(401);
+    expect((await wrong.get("/api/overview")).status()).toBe(401);
     await wrong.dispose();
   });
 });
@@ -43,10 +47,9 @@ test.describe("Shelf-only photos", () => {
     page,
   }) => {
     await addShelfViaForm(page, "Privacy shelf", "Aisle 4");
-    await expect(
-      page.getByText("Make sure no people are in this photo."),
-    ).toBeVisible();
+    await expect(page.getByText("no people in view")).toBeVisible();
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
+    await openZoneEditor(page);
     const warning = page.getByText("check photos will be kept uncropped");
     await expect(warning).toBeVisible();
     await selectFixtureArea(page);

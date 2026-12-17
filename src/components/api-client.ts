@@ -155,6 +155,7 @@ export type ShelfSummaryFields = {
   active_alert: { id: string } | null;
 };
 export type OverviewShelf = ShelfSummaryFields & {
+  category?: string | null;
   demo: boolean;
   zones: OverviewZone[];
 };
@@ -200,6 +201,12 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
 }
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await send(path, init);
+  if (response.status === 401 && typeof window !== "undefined") {
+    // The session ran out while the page was open.
+    const here = window.location.pathname + window.location.search;
+    window.location.assign(`/login?${new URLSearchParams({ next: here })}`);
+    throw new Error("Sign in again to continue.");
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const message =

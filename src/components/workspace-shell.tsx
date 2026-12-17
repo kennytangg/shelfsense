@@ -2,23 +2,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "./shelf-ui";
-import { useOverview } from "./use-overview";
-import { useLocationHash } from "./use-location-hash";
-import { problemItems, restockingItems } from "./dashboard-alerts";
 export function Workspace({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const shelves = useOverview().data?.shelves ?? [];
-  const attention =
-    restockingItems(shelves).length + problemItems(shelves).length;
   const isCollection = pathname === "/";
-  const hash = useLocationHash();
-  const onAlerts = isCollection && hash === "#alerts";
-  const isCurrent = (href: string) => {
-    if (href === "/#alerts") return onAlerts;
-    if (href === "/")
-      return (isCollection && !onAlerts) || pathname.startsWith("/shelves/");
-    return pathname === href;
-  };
+  if (pathname === "/login")
+    return (
+      <main id="main-content" className="px-4 py-8">
+        {children}
+      </main>
+    );
   return (
     <div className="mx-auto max-w-[90rem] px-4 pb-12 sm:px-8">
       <a
@@ -37,40 +29,31 @@ export function Workspace({ children }: { children: React.ReactNode }) {
         >
           {[
             ["/", "Shelves"],
-            ["/#alerts", "Alerts"],
             ["/help", "Help"],
           ].map(([href, label]) => (
             <Link
               className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-muted-foreground underline-offset-4 hover:underline aria-[current=page]:bg-secondary sm:aria-[current=page]:bg-transparent aria-[current=page]:font-bold aria-[current=page]:text-foreground aria-[current=page]:underline"
               key={href}
               href={href}
-              aria-current={isCurrent(href) ? "page" : undefined}
-              onClick={(event) => {
-                // Link drops navigations that only add or remove the hash.
-                const modified =
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey;
-                const hashOnly =
-                  isCollection && !window.location.search && href !== "/help";
-                if (modified || !hashOnly) return;
-                event.preventDefault();
-                if (window.location.hash !== (href === "/" ? "" : "#alerts"))
-                  window.history.pushState(null, "", href);
-                if (href === "/") window.scrollTo(0, 0);
-                else document.getElementById("alerts")?.scrollIntoView();
-              }}
+              aria-current={
+                (
+                  href === "/"
+                    ? isCollection || pathname.startsWith("/shelves/")
+                    : pathname === href
+                )
+                  ? "page"
+                  : undefined
+              }
             >
               {label}
-              {label === "Alerts" && attention > 0 && (
-                <span className="ml-2 rounded-full bg-destructive px-2 text-xs leading-5 text-white tabular-nums">
-                  {attention}
-                  <span className="sr-only"> alerts and problems</span>
-                </span>
-              )}
             </Link>
           ))}
+          <form method="post" action="/api/session" className="grid">
+            <input type="hidden" name="intent" value="logout" />
+            <button className="min-h-11 cursor-pointer rounded-lg px-3 py-2 text-muted-foreground underline-offset-4 hover:underline">
+              Sign out
+            </button>
+          </form>
         </nav>
       </header>
       <main

@@ -8,29 +8,14 @@ const username = () => requiredEnv(ENV.operatorUser);
 const password = () => requiredEnv(ENV.operatorPassword);
 
 test.describe("Sign-in gate", () => {
-  test("refuses visitors who send no credentials", async ({
+  test("sends visitors who are not signed in to the login page", async ({
     browser,
-    playwright,
   }) => {
-    // The server answers 401 with a Basic challenge and no application content.
-    const anonymous = await playwright.request.newContext({
-      baseURL: gateUrl(),
-    });
-    const response = await anonymous.get("/");
-    expect(response.status()).toBe(401);
-    expect(response.headers()["www-authenticate"]).toContain("Basic");
-    expect(await response.text()).toBe("Operator sign-in required.");
-    await anonymous.dispose();
-
-    // A real browser cannot get past the challenge without credentials.
     const context = await browser.newContext({ baseURL: gateUrl() });
     const page = await context.newPage();
-    // Full Chrome fails the navigation; headless Chromium returns the 401.
-    const refusal = await page.goto("/").then(
-      (result) => String(result?.status()),
-      (error: Error) => error.message,
-    );
-    expect(refusal).toMatch(/^401$|ERR_INVALID_AUTH_CREDENTIALS/);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Shelves" })).toHaveCount(0);
     await context.close();
   });
@@ -45,13 +30,24 @@ test.describe("Sign-in gate", () => {
     await anonymous.dispose();
   });
 
-  test("refuses a wrong password", async ({ browser }) => {
-    const context = await browser.newContext({
-      baseURL: gateUrl(),
-      httpCredentials: { username: username(), password: "not-the-password" },
-    });
-    const response = await (await context.newPage()).goto("/");
-    expect(response?.status()).toBe(401);
+  test("refuses a wrong password, accepts the right one and signs out", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ baseURL: gateUrl() });
+    const page = await context.newPage();
+    await page.goto("/login");
+    const signIn = async (value: string) => {
+      await page.getByLabel("Username").fill(username());
+      await page.getByLabel("Password").fill(value);
+      await page.getByRole("button", { name: "Sign in" }).click();
+    };
+    // The gate server is plain http, where a Secure cookie would not be kept.
+    await signIn("not-the-password");
+    await expect(page.getByText("is not right")).toBeVisible();
+    await signIn(password());
+    await expect(page.getByRole("heading", { name: "Shelves" })).toBeVisible();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await context.close();
   });
 
