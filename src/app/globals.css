@@ -1,0 +1,116 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/noto-sans/latin-400.css";
+@import "@fontsource/noto-sans/latin-700.css";
+@font-face {
+  font-family: "Bitstream Charter";
+  src: url("/fonts/charter/charter_regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bitstream Charter";
+  src: url("/fonts/charter/charter_bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bitstream Charter";
+  src: url("/fonts/charter/charter_italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bitstream Charter";
+  src: url("/fonts/charter/charter_bold_italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --background: #fafbf7;
+  --foreground: #24392e;
+  --card: #fff;
+  --card-foreground: #24392e;
+  --popover: #fff;
+  --popover-foreground: #24392e;
+  --primary: #315b42;
+  --primary-foreground: #fff;
+  --secondary: #edf0e8;
+  --secondary-foreground: #315b42;
+  --muted: #f1f3ee;
+  --muted-foreground: #626e61;
+  --accent: #e6e9e1;
+  --accent-foreground: #24392e;
+  --destructive: #a04836;
+  --border: #dfe4d8;
+  --input: #7c8877;
+  --ring: #648847;
+  --warning: #795415;
+  --warning-background: #faf0d6;
+  --success: #315b42;
+  --success-background: #eaf3e6;
+  --danger-background: #faeae4;
+  --radius: 0.625rem;
+}
+@theme inline {
+  --font-sans: "Noto Sans", Arial, sans-serif;
+  --font-serif: "Bitstream Charter", Georgia, "Times New Roman", serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-warning: var(--warning);
+  --color-warning-background: var(--warning-background);
+  --color-success: var(--success);
+  --color-success-background: var(--success-background);
+  --color-danger-background: var(--danger-background);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply m-0 bg-background font-sans text-base leading-6 text-foreground;
+    font-synthesis: none;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-ring;
+  }
+  button,
+  a,
+  input,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
