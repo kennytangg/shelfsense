@@ -4,7 +4,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 /** Fixed so the prototype is easy to test. Only used on loopback; hosted apps set their own. */
 const LOCAL_OPERATOR = Object.freeze({
   username: "prototype",
-  password: "project123",
+  password: "testing123",
 });
 
 export function ensureOperator(statePath, env) {

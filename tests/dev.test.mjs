@@ -37,7 +37,7 @@ function inTempState(run) {
   }
 }
 
-const local = { username: "prototype", password: "project123" };
+const local = { username: "prototype", password: "testing123" };
 
 test("the local sign-in is fixed and kept in a private file", () => {
   inTempState((path) => {
