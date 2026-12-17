@@ -6,8 +6,8 @@ import {
   openAlerts,
   checkStock,
   selectFixtureArea,
-  openZoneEditor,
   shelfIdFromUrl,
+  statusText,
 } from "../support/ui";
 
 test.describe("Shelf zones", () => {
@@ -20,15 +20,15 @@ test.describe("Shelf zones", () => {
     await addShelfViaForm(page, "Two row shelf", "Aisle 3");
     const id = shelfIdFromUrl(page);
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
+    await page
+      .getByLabel("Fully stocked photo")
+      .setInputFiles(SHELF_IMAGES.full);
     await selectFixtureArea(page);
     await page.getByLabel("Number of rows").fill("2");
     await page.getByRole("button", { name: "Split into rows" }).click();
     await expect(page.getByLabel("Name of zone 1")).toHaveValue("Row 1");
     await expect(page.getByLabel("Name of zone 2")).toHaveValue("Row 2");
     await page.getByLabel("Name of zone 2").fill("Bottom row");
-    await page
-      .getByLabel("Fully stocked photo")
-      .setInputFiles(SHELF_IMAGES.full);
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(page).toHaveURL(`/shelves/${id}/check`);
 
@@ -37,9 +37,11 @@ test.describe("Shelf zones", () => {
     const zones = page.getByRole("list", { name: "Zones" });
     const row = (name: string) =>
       zones.getByRole("listitem").filter({ hasText: name });
-    await expect(row("Row 1").locator("[data-slot=badge]")).toHaveText("Full");
+    await expect(row("Row 1").locator("[data-slot=badge]")).toHaveText(
+      statusText("Full"),
+    );
     await expect(row("Bottom row").locator("[data-slot=badge]")).toHaveText(
-      "Empty",
+      statusText("Empty"),
     );
     await expect.poll(() => openAlerts(page)).toBe(1);
 
@@ -52,16 +54,16 @@ test.describe("Shelf zones", () => {
     const cardRow = (name: string) =>
       card.getByRole("listitem").filter({ hasText: name });
     await expect(cardRow("Row 1")).toContainText("Full");
-    await expect(cardRow("Row 1")).toContainText(/\d+% stocked · Checked/);
+    await expect(cardRow("Row 1")).toContainText(/Full\s*·\s*\d+%/);
     await expect(cardRow("Bottom row")).toContainText("Empty");
-    await expect(cardRow("Bottom row")).toContainText("0% stocked");
+    await expect(cardRow("Bottom row")).toContainText("0%");
     await expect(
       page.getByRole("list", { name: "Restocking alerts" }),
     ).toContainText("Two row shelf · Bottom row");
 
     await checkStock(page, id, SHELF_IMAGES.full);
     await expect(row("Bottom row").locator("[data-slot=badge]")).toHaveText(
-      "Full",
+      statusText("Full"),
     );
     await expect.poll(() => openAlerts(page)).toBe(0);
   });
@@ -69,16 +71,16 @@ test.describe("Shelf zones", () => {
   test("overlapping zones are explained and not saved", async ({ page }) => {
     await addShelfViaForm(page, "Overlap shelf", "Aisle 3");
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
-    await openZoneEditor(page);
+    await page
+      .getByLabel("Fully stocked photo")
+      .setInputFiles(SHELF_IMAGES.full);
+    await selectFixtureArea(page);
     await page.getByRole("button", { name: "Split into rows" }).click();
     // Grow Row 1 down into Row 2.
     await page.getByRole("radio", { name: "Edit Row 1 on the photo" }).check();
     await page.getByRole("button", { name: "Remove Row 3" }).click();
     await page.getByRole("group", { name: /Shelf area selection/ }).focus();
     for (let n = 0; n < 5; n++) await page.keyboard.press("Shift+ArrowDown");
-    await page
-      .getByLabel("Fully stocked photo")
-      .setInputFiles(SHELF_IMAGES.full);
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(page.locator("main").getByRole("alert")).toContainText(
       "Row 1 and Row 2 overlap",

@@ -9,6 +9,7 @@ import {
   resultBadge,
   selectFixtureArea,
   shelfIdFromUrl,
+  statusText,
 } from "../support/ui";
 
 /**
@@ -73,12 +74,12 @@ test.describe("Camera capture", () => {
     await addShelfViaForm(page, "Webcam shelf", "Counter");
     const id = shelfIdFromUrl(page);
     await takePhoto(page, "Use camera for empty reference", SHELF_IMAGES.empty);
-    await selectFixtureArea(page);
     await takePhoto(
       page,
       "Use camera for stocked reference",
       SHELF_IMAGES.full,
     );
+    await selectFixtureArea(page);
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(page).toHaveURL(`/shelves/${id}/check`);
 
@@ -87,7 +88,7 @@ test.describe("Camera capture", () => {
       .getByRole("button", { name: "Check stock", exact: true })
       .click();
     await expect(page).toHaveURL(`/shelves/${id}`);
-    await expect(resultBadge(page)).toHaveText("Low");
+    await expect(resultBadge(page)).toHaveText(statusText("Low"));
     await expect.poll(() => openAlerts(page)).toBe(1);
   });
 

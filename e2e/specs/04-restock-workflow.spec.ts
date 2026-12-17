@@ -1,7 +1,7 @@
 import { test, expect } from "../support/test";
 import { SHELF_IMAGES } from "../support/fixtures";
 import { ShelfApi } from "../support/api";
-import { checkStock, resultBadge } from "../support/ui";
+import { checkStock, resultBadge, statusText } from "../support/ui";
 
 test.describe("Restock workflow", () => {
   test("a Full photo resolves the open task directly", async ({
@@ -15,7 +15,7 @@ test.describe("Restock workflow", () => {
     expect(task.state).toBe("Open");
 
     await page.goto(`/shelves/${shelf.id}`);
-    await expect(resultBadge(page)).toHaveText("Low");
+    await expect(resultBadge(page)).toHaveText(statusText("Low"));
     await expect(page.getByText("This shelf needs restocking.")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Check stock", exact: true }),
@@ -26,7 +26,9 @@ test.describe("Restock workflow", () => {
       .getByRole("list", { name: "Restocking alerts" })
       .getByRole("listitem")
       .filter({ hasText: "Restock shelf" });
-    await expect(alert.locator("[data-slot=badge]")).toHaveText("Low");
+    await expect(alert.locator("[data-slot=badge]")).toHaveText(
+      statusText("Low"),
+    );
     await alert.getByRole("link", { name: "Check stock" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Check stock",
@@ -38,7 +40,7 @@ test.describe("Restock workflow", () => {
       .getByRole("button", { name: "Check stock", exact: true })
       .click();
     await expect(page).toHaveURL(`/shelves/${shelf.id}`);
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect(page.getByText("This shelf needs restocking.")).toHaveCount(0);
     const [resolved] = await api.alertsFor(shelf.id);
     expect(resolved.id).toBe(task.id);
@@ -60,7 +62,7 @@ test.describe("Restock workflow", () => {
     expect(resolved.state).toBe("Resolved");
 
     await checkStock(page, shelf.id, SHELF_IMAGES.low);
-    await expect(resultBadge(page)).toHaveText("Low");
+    await expect(resultBadge(page)).toHaveText(statusText("Low"));
     await expect(page.getByText("This shelf needs restocking.")).toBeVisible();
     const tasks = await api.alertsFor(shelf.id);
     const openTasks = tasks.filter((task) => task.state === "Open");

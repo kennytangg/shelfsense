@@ -233,6 +233,10 @@ async function main() {
     await page.getByRole("link", { name: "Set up shelf", exact: true }).click();
     await expect(page).toHaveURL(`${base}/shelves/${id}/setup`);
     const sharp = (await import("sharp")).default;
+    // The box can only be drawn once both photos are in.
+    await page
+      .getByLabel("Fully stocked photo")
+      .setInputFiles("tests/fixtures/shelves/sh-01-full.png");
     for (const [width, height] of [
       [160, 320],
       [320, 160],
@@ -246,8 +250,6 @@ async function main() {
           .png()
           .toBuffer(),
       });
-      const split = page.getByRole("button", { name: /Split into zones/ });
-      if (await split.isVisible()) await split.click();
       const selection = page.getByRole("group", {
         name: /Shelf area selection/,
       });
@@ -294,10 +296,8 @@ async function main() {
     for (let n = 0; n < 5; n++) await page.keyboard.press("ArrowRight");
     for (let n = 0; n < 10; n++) await page.keyboard.press("ArrowDown");
     const save = page.getByRole("button", { name: "Save setup", exact: true });
-    await save.click();
-    await expect(page.getByRole("alert").first()).toContainText(
-      "Choose a fully stocked photo",
-    );
+    await page.getByRole("button", { name: "Remove stocked photo" }).click();
+    await expect(save).toBeDisabled();
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles("tests/fixtures/shelves/sh-01-full.png");
@@ -401,12 +401,14 @@ async function main() {
       release();
       await expect(page).toHaveURL(base + "/shelves/" + id);
       await page.unroute(endpoint);
-      await expect(resultBadge(page)).toHaveText(status, {
+      await expect(resultBadge(page)).toHaveText(statusText(status), {
         timeout: 30000,
       });
       await page.goto(base);
       const card = page.getByRole("article");
-      await expect(card.locator("[data-slot=badge]")).toHaveText(status);
+      await expect(card.locator("[data-slot=badge]")).toHaveText(
+        statusText(status),
+      );
       await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
       await expect(card.locator("h2")).toHaveText("Test cereal shelf");
       await page.mouse.move(0, 0);
@@ -466,7 +468,7 @@ async function main() {
       .setInputFiles("tests/fixtures/shelves/mismatched.png");
     await page.getByRole("button", { name: /^Check stock$/ }).click();
     await expect(page).toHaveURL(base + "/shelves/" + id);
-    await expect(resultBadge(page)).toHaveText("Low");
+    await expect(resultBadge(page)).toHaveText(statusText("Low"));
     await expect(
       page.getByText("Retake from the reference position", { exact: false }),
     ).toBeVisible();
@@ -487,7 +489,7 @@ async function main() {
     ).toBeVisible();
     await expect(
       page.getByRole("article").locator("[data-slot=badge]"),
-    ).toHaveText("Low");
+    ).toHaveText(statusText("Low"));
     await expect(
       page.getByRole("combobox", { name: "Measured stock" }),
     ).toHaveCount(0);
@@ -528,7 +530,7 @@ async function main() {
     await expect(page.getByRole("article")).toHaveCount(1);
     await expect(
       page.getByRole("article").locator("[data-slot=badge]"),
-    ).toHaveText("Empty");
+    ).toHaveText(statusText("Empty"));
     await expect(page.getByRole("article")).toHaveCount(1);
     await page.goto(base + "/shelves/" + id + "?setup=1");
     await expect(page).toHaveURL(/\/setup$/);
@@ -538,7 +540,7 @@ async function main() {
     ).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + "/shelves/" + id);
-    await expect(resultBadge(page)).toHaveText("Empty");
+    await expect(resultBadge(page)).toHaveText(statusText("Empty"));
     if (
       !(await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -996,7 +998,7 @@ async function main() {
     ).toBeVisible();
     await expect(page.getByText(/placement/i)).toHaveCount(0);
     await page.goto(base + "/shelves/" + id + "?arrangement=1");
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect(
       page.locator("#placement-setup, #placement-result"),
     ).toHaveCount(0);
@@ -1093,4 +1095,9 @@ function resultBadge(page: Page) {
       }),
     })
     .locator("[data-slot=badge]");
+}
+
+/** A stock badge's text: the label, followed by how stocked it read when that is known. */
+function statusText(label: string) {
+  return new RegExp(`^${label}\\s*(·\\s*\\d+%)?$`);
 }

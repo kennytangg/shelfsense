@@ -134,3 +134,7 @@ export async function dragMonitoredArea(
   await page.mouse.move(end.x, end.y, { steps: 5 });
   await page.mouse.up();
 }
+
+/** A stock badge's text: the label, followed by how stocked it read when that is known. */
+export const statusText = (label: string) =>
+  new RegExp(`^${label}\\s*(·\\s*\\d+%)?$`);

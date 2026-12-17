@@ -8,6 +8,7 @@ import {
   alertsPanel,
   checkStock,
   resultBadge,
+  statusText,
 } from "../support/ui";
 
 test("a rejected photo puts a Full shelf in Alerts until a valid photo", async ({
@@ -28,7 +29,7 @@ test("a rejected photo puts a Full shelf in Alerts until a valid photo", async (
   await expect(problems).toContainText("Blurry shelf");
   await expect(problems).toContainText("Photo needs review");
   await page.goto(`/shelves/${shelf.id}`);
-  await expect(resultBadge(page)).toHaveText("Full");
+  await expect(resultBadge(page)).toHaveText(statusText("Full"));
   await expect(page.getByText("This shelf needs restocking.")).toHaveCount(0);
 
   await checkStock(page, shelf.id, SHELF_IMAGES.full);
@@ -66,7 +67,7 @@ test.describe("Alerts left by earlier releases", () => {
     ).toContainText("Reported shelf");
 
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect.poll(() => openAlerts(page)).toBe(0);
   });
 
@@ -100,7 +101,7 @@ test.describe("Alerts left by earlier releases", () => {
     await expect(page).toHaveURL(`/shelves/${shelf.id}/check`);
 
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect.poll(() => openAlerts(page)).toBe(0);
     const [task] = await api.alertsFor(shelf.id);
     expect(task.resolution_reason).toBe("Verified full");

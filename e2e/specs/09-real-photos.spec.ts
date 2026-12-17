@@ -8,6 +8,7 @@ import {
   resultBadge,
   shelfIdFromUrl,
   submitCheck,
+  statusText,
 } from "../support/ui";
 
 /**
@@ -40,10 +41,10 @@ test.describe("Real bookshelf photos (local only)", () => {
     await page
       .getByLabel("Shelf photo")
       .setInputFiles(photo("01-empty-reference.jpg"));
-    await dragMonitoredArea(page, AREA);
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles(photo("04-full.jpg"));
+    await dragMonitoredArea(page, AREA);
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(page).toHaveURL(`/shelves/${id}/check`);
 
@@ -59,15 +60,15 @@ test.describe("Real bookshelf photos (local only)", () => {
     };
 
     await check("02-empty-again.jpg");
-    await expect(resultBadge(page)).toHaveText("Empty");
+    await expect(resultBadge(page)).toHaveText(statusText("Empty"));
     await expect(restockPrompt).toBeVisible();
 
     await check("03-half.jpg");
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect(restockPrompt).toHaveCount(0);
 
     await check("05-full-again.jpg");
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect(restockPrompt).toHaveCount(0);
     await expect(duplicate).toHaveCount(0);
 
@@ -88,14 +89,13 @@ test.describe("Real bookshelf photos (local only)", () => {
     expect((await (await send()).json()).duplicate).toBe(true);
     await page.goto(`/shelves/${id}?duplicate=1`);
     await expect(duplicate).toBeVisible();
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
   });
 
-  test("default whole-image area (no dragging): empty, half, full, mostly full", async ({
+  test("whole-image area (no dragging): empty, half, full, mostly full", async ({
     page,
   }) => {
-    // Exactly what a first-time owner does: pick the two photos and save, leaving
-    // the monitored area at its default (the whole image).
+    // Pick the two photos, choose the whole image as the area, and save.
     await addShelfViaForm(page, "Real bookshelf default area", "Study wall");
     const id = shelfIdFromUrl(page);
     await page
@@ -104,6 +104,7 @@ test.describe("Real bookshelf photos (local only)", () => {
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles(photo("04-full.jpg"));
+    await page.getByRole("button", { name: "Use entire image" }).click();
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(page).toHaveURL(`/shelves/${id}/check`);
 
@@ -117,7 +118,7 @@ test.describe("Real bookshelf photos (local only)", () => {
       await expect(page).toHaveURL(
         new RegExp(`/shelves/${id}(\\?duplicate=1)?$`),
       );
-      await expect(resultBadge(page), file).toHaveText(expected);
+      await expect(resultBadge(page), file).toHaveText(statusText(expected));
     }
   });
 
@@ -128,10 +129,10 @@ test.describe("Real bookshelf photos (local only)", () => {
     await page
       .getByLabel("Shelf photo")
       .setInputFiles(photo("01-empty-reference.jpg"));
-    await dragMonitoredArea(page, AREA);
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles(photo("01-empty-reference.jpg"));
+    await dragMonitoredArea(page, AREA);
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(
       page.getByText(/looks the same as the empty one/),
@@ -192,7 +193,7 @@ for (const j of JOURNEYS) {
       `local-samples/${j.set}/ is not present (private photos, never committed)`,
     );
 
-    test("default area: full, low, full, low again, empty", async ({
+    test("whole-image area: full, low, full, low again, empty", async ({
       page,
     }) => {
       await addShelfViaForm(page, `Journey ${j.set}`, "Local samples");
@@ -201,6 +202,7 @@ for (const j of JOURNEYS) {
       await page
         .getByLabel("Fully stocked photo")
         .setInputFiles(file(j.stocked));
+      await page.getByRole("button", { name: "Use entire image" }).click();
       await page
         .getByRole("button", { name: "Save setup", exact: true })
         .click();
@@ -214,7 +216,7 @@ for (const j of JOURNEYS) {
       const check = async (name: string, status: string) => {
         await submitCheck(page, id, file(name));
         await expect(page).toHaveURL(new RegExp(`/shelves/${id}(\\?.*)?$`));
-        await expect(resultBadge(page), name).toHaveText(status);
+        await expect(resultBadge(page), name).toHaveText(statusText(status));
       };
 
       await check(j.full, "Full");

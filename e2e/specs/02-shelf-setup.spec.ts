@@ -4,7 +4,6 @@ import {
   addShelfViaForm,
   resultBadge,
   selectFixtureArea,
-  openZoneEditor,
   shelfIdFromUrl,
 } from "../support/ui";
 
@@ -34,33 +33,33 @@ test.describe("Shelf setup", () => {
 
     await page.goto(`/shelves/${id}/setup`);
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
-    await openZoneEditor(page);
+    // The box can only be drawn once both photos are in.
     await expect(
-      page.getByRole("img", {
-        name: "Setup reference; draw the measurement region",
-      }),
+      page.getByText("This opens once both photos are added."),
     ).toBeVisible();
-    await selectFixtureArea(page);
-    // Required fully stocked photo: shown with plain wording, removable.
-    await expect(
-      page.getByRole("heading", { name: "2. Full shelf" }),
-    ).toBeVisible();
+    await expect(save).toBeDisabled();
     await expect(page.getByText("The same shelf fully stocked")).toBeVisible();
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles(SHELF_IMAGES.full);
     await expect(page.getByText("sh-01-full.png")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Remove stocked photo" }),
+      page.getByRole("img", {
+        name: "Setup reference; draw the measurement region",
+      }),
     ).toBeVisible();
+    // Nothing is selected by default.
+    await expect(save).toBeDisabled();
+    await expect(
+      page.getByText("Draw a box around the shelf to continue."),
+    ).toBeVisible();
+    await selectFixtureArea(page);
     await expect(save).toBeEnabled();
-    // Without the stocked photo, saving is refused with a plain message.
     await page.getByRole("button", { name: "Remove stocked photo" }).click();
-    await save.click();
-    await expect(page.locator("main").getByRole("alert")).toContainText(
-      "Choose a fully stocked photo",
-    );
-    await expect(page).toHaveURL(`/shelves/${id}/setup`);
+    await expect(save).toBeDisabled();
+    await expect(
+      page.getByText("Add the full shelf photo to continue."),
+    ).toBeVisible();
     await page
       .getByLabel("Fully stocked photo")
       .setInputFiles(SHELF_IMAGES.full);

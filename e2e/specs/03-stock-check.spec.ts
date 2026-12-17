@@ -7,6 +7,7 @@ import {
   checkStock,
   resultBadge,
   shelfIdFromUrl,
+  statusText,
 } from "../support/ui";
 
 test.describe("Stock check", () => {
@@ -19,12 +20,12 @@ test.describe("Stock check", () => {
     const restockPrompt = page.getByText("This shelf needs restocking.");
 
     await checkStock(page, shelf.id, SHELF_IMAGES.full);
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect(restockPrompt).toHaveCount(0);
     expect(await api.alertsFor(shelf.id)).toHaveLength(0);
 
     await checkStock(page, shelf.id, SHELF_IMAGES.low);
-    await expect(resultBadge(page)).toHaveText("Low");
+    await expect(resultBadge(page)).toHaveText(statusText("Low"));
     await expect(restockPrompt).toBeVisible();
     // "Check stock" is always available; the header has no "Restock shelf" button.
     await expect(
@@ -39,7 +40,7 @@ test.describe("Stock check", () => {
 
     // Same shelf gets worse: the one task is escalated, not duplicated.
     await checkStock(page, shelf.id, SHELF_IMAGES.empty);
-    await expect(resultBadge(page)).toHaveText("Empty");
+    await expect(resultBadge(page)).toHaveText(statusText("Empty"));
     await expect(restockPrompt).toBeVisible();
     const tasks = await api.alertsFor(shelf.id);
     expect(tasks).toHaveLength(1);
@@ -66,12 +67,12 @@ test.describe("Stock check", () => {
       "This photo was already checked. Showing the earlier result.",
     );
     await page.goto(`/shelves/${shelf.id}`);
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
     await expect(note).toHaveCount(0);
     // The check page sends people here after a duplicate response.
     await page.goto(`/shelves/${shelf.id}?duplicate=1`);
     await expect(note).toBeVisible();
-    await expect(resultBadge(page)).toHaveText("Full");
+    await expect(resultBadge(page)).toHaveText(statusText("Full"));
   });
 
   test("real photograph: re-photographing an empty shelf reads Empty", async ({
@@ -112,11 +113,12 @@ test.describe("Stock check", () => {
       mimeType: "image/png",
       buffer: stocked,
     });
+    await page.getByRole("button", { name: "Use entire image" }).click();
     await page.getByRole("button", { name: "Save setup", exact: true }).click();
     await expect(page).toHaveURL(`/shelves/${id}/check`);
 
     // The same viewpoint again (here: the same photograph) has no new stock.
     await checkStock(page, id, REAL_PHOTOS.emptyEggShelf);
-    await expect(resultBadge(page)).toHaveText("Empty");
+    await expect(resultBadge(page)).toHaveText(statusText("Empty"));
   });
 });

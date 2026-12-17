@@ -1,11 +1,7 @@
 import { test, expect } from "../support/test";
 import { ShelfApi, type ApiShelf } from "../support/api";
 import { SHELF_IMAGES } from "../support/fixtures";
-import {
-  addShelfViaForm,
-  selectFixtureArea,
-  openZoneEditor,
-} from "../support/ui";
+import { addShelfViaForm, selectFixtureArea } from "../support/ui";
 import { ENV, requiredEnv } from "../support/state";
 
 test.describe("Staff sign-in on a local server", () => {
@@ -49,7 +45,10 @@ test.describe("Shelf-only photos", () => {
     await addShelfViaForm(page, "Privacy shelf", "Aisle 4");
     await expect(page.getByText("no people in view")).toBeVisible();
     await page.getByLabel("Shelf photo").setInputFiles(SHELF_IMAGES.empty);
-    await openZoneEditor(page);
+    await page
+      .getByLabel("Fully stocked photo")
+      .setInputFiles(SHELF_IMAGES.full);
+    await page.getByRole("button", { name: "Use entire image" }).click();
     const warning = page.getByText("check photos will be kept uncropped");
     await expect(warning).toBeVisible();
     await selectFixtureArea(page);

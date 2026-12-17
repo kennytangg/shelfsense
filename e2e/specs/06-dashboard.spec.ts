@@ -6,6 +6,7 @@ import {
   alertsPanel,
   checkStock,
   mainNavigation,
+  statusText,
 } from "../support/ui";
 import { SHELF_IMAGES } from "../support/fixtures";
 import { staffHeaders } from "../support/state";
@@ -108,7 +109,9 @@ test.describe("Dashboard", () => {
     await page.goto("/");
     await expect(page.getByText(/^Last analysis:/)).toBeVisible();
     const card = page.getByRole("article", { name: "Mango drinks" });
-    await expect(card.locator("[data-slot=badge]")).toHaveText("Low");
+    await expect(card.locator("[data-slot=badge]")).toHaveText(
+      statusText("Low"),
+    );
     await expect(card.getByText(/Checked /)).toBeVisible();
     const alerts = page
       .getByRole("list", { name: "Restocking alerts" })
@@ -116,7 +119,7 @@ test.describe("Dashboard", () => {
     await expect(alerts).toHaveCount(2);
     await expect(alerts.first()).toContainText("Zebra snacks");
     await expect(alerts.first()).toContainText("Empty");
-    await expect(alerts.first()).toContainText(/First seen .+ Last seen /);
+    await expect(alerts.first()).toContainText(/Since /);
     await expect(alerts.last()).toContainText("Mango drinks");
   });
 

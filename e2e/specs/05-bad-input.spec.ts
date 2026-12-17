@@ -7,6 +7,7 @@ import {
   openSection,
   resultBadge,
   submitCheck,
+  statusText,
 } from "../support/ui";
 
 const MEGABYTE = 1024 * 1024;
@@ -29,7 +30,7 @@ test.describe("Bad input", () => {
     checks: number,
   ) {
     await page.goto(`/shelves/${shelf.id}`);
-    await expect(resultBadge(page)).toHaveText("Low");
+    await expect(resultBadge(page)).toHaveText(statusText("Low"));
     await expect(page.getByText("This shelf needs restocking.")).toBeVisible();
     const tasks = await api.alertsFor(shelf.id);
     expect(tasks.map((task) => [task.id, task.state])).toEqual([
@@ -116,7 +117,7 @@ test.describe("Bad input", () => {
       await expect(page.locator("main").getByRole("alert")).toContainText(
         "Retake from the reference position",
       );
-      await expect(resultBadge(page)).toHaveText("Low");
+      await expect(resultBadge(page)).toHaveText(statusText("Low"));
       const tasks = await api.alertsFor(shelf.id);
       expect(tasks.map((task) => [task.id, task.state])).toEqual([
         [taskId, "Open"],
