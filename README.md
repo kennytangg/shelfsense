@@ -12,9 +12,12 @@ ShelfSense is a prototype web app that checks from a photo whether a shelf is Fu
 
 ## Using the dashboard
 
-- The dashboard lists every shelf with its current status, most urgent first, and shows the time of the last analysis.
+The menu has three pages: **Shelves**, **Alerts** and **Help**.
+
+- **Shelves** is the dashboard. It shows how many shelves are Empty, Low and Full, the three most recent alerts, the time of the last analysis, and every shelf with the most urgent first.
 - Click Empty, Low or Full at the top to show only those shelves.
-- New restocking alerts appear by themselves, so you don't need to refresh.
+- **Alerts** lists every shelf area that needs restocking. The tabs filter it by Empty or Low stock, show alerts that have been resolved, and show shelves that need review (an unreadable photo, an outdated setup or possible misplaced items).
+- New alerts appear by themselves, so you don't need to refresh.
 - Open a shelf to upload a new photo, see its check history or compare it with the previous photo.
 
 ## How detection works
@@ -30,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Open the address printed in the terminal and sign in with username `prototype` and password `project123`. Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
+Open the address printed in the terminal and sign in with username `prototype` and password `testing123`. Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
 
 Without `DATABASE_URL`, the app starts a local PostgreSQL database in Docker. To use your own database, copy `.env.example` to `.env` and set `DATABASE_URL`. Photos are saved in the `media/` folder.
 
