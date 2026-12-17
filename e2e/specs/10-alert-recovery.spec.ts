@@ -24,7 +24,7 @@ test("a rejected photo puts a Full shelf in Alerts until a valid photo", async (
   await api.check(shelf.id, "mismatchedFraming");
   // A stock filter narrows the shelf cards, never the alerts panel.
   await page.goto("/?status=Low");
-  const problems = page.getByRole("list", { name: "Photo and setup problems" });
+  const problems = page.getByRole("list", { name: "Problems" });
   await expect(problems).toContainText("Blurry shelf");
   await expect(problems).toContainText("Photo needs review");
   await expect(alertsBadge(page)).toHaveText(/^1/);

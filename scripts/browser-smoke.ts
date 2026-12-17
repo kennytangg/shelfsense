@@ -933,7 +933,7 @@ async function main() {
       "PASS: responsive layouts and accessibility across existing workflows",
     );
     await page.goto(`${base}/shelves/${id}`);
-    // Existing placement metadata must not reintroduce placement UI.
+    // A saved arrangement photo flags a mixed-up shelf on the dashboard and shelf page.
     const existingShelf = await (
       await fetch(base + "/api/shelves/" + id)
     ).json();
@@ -980,14 +980,13 @@ async function main() {
     await expect(
       page.getByRole("link", { name: "Review product placement", exact: true }),
     ).toHaveCount(0);
-    await expect(
-      page.getByText("No shelves need attention.", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("list", { name: "Problems" })).toContainText(
+      "Possible misplaced items",
+    );
     await page.goto(base + "/help");
     await expect(
       page.getByRole("heading", { name: "Help", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(/placement|misplaced/i)).toHaveCount(0);
     await page.goto(base + "/shelves/" + id + "/check");
     await expect(
       page.getByRole("heading", { name: "Check stock", exact: true }),
@@ -998,9 +997,9 @@ async function main() {
     await expect(
       page.locator("#placement-setup, #placement-result"),
     ).toHaveCount(0);
-    await expect(page.getByText(/placement|correctly arranged/i)).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("region", { name: "Product arrangement" }),
+    ).toContainText("Possible misplaced items");
     const { violations: detailViolations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
@@ -1062,7 +1061,7 @@ async function main() {
       throw Error("Deleted shelf is still available");
     if (errors.length) throw Error(errors.join("; "));
     console.log(
-      "PASS: empty workspace, create/setup/check pages, real uploads, alerts and verification, URL filters, Back/Forward, keyboard area selection, folder restart deduplication; responsive layouts across ten widths; stock-only UI with hidden placement controls/results even when placement metadata exists; accessible mobile/desktop shelf details.",
+      "PASS: empty workspace, create/setup/check pages, real uploads, alerts and verification, URL filters, Back/Forward, keyboard area selection, folder restart deduplication; responsive layouts across ten widths; misplaced items flagged on the dashboard and shelf page; accessible mobile/desktop shelf details.",
     );
   } finally {
     await browser?.close();

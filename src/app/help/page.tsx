@@ -50,6 +50,15 @@ export default function Page() {
           open.
         </li>
       </ol>
+      <h2 className="text-lg font-bold leading-6">Misplaced items</h2>
+      <p>
+        On a shelf page, under <strong>Product arrangement</strong>, save a
+        photo of the shelf fully stocked and correctly arranged. Each later
+        check compares the products with it, and a zone where they look out of
+        place is listed under <Link href="/#alerts">Alerts</Link> as{" "}
+        <strong>Possible misplaced items</strong>. This compares appearance
+        only; it does not read labels or barcodes.
+      </p>
       <h2 className="text-lg font-bold leading-6">If something goes wrong</h2>
       <p>
         If you see Needs setup, save an empty reference photo first. Not checked

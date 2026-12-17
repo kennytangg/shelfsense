@@ -25,6 +25,7 @@ const zone = (
   percent_of_full: 100,
   checked_at: "2026-01-02",
   active_alert: null,
+  misplaced: false,
   ...fields,
 });
 const low = (name: string, id = name, last = "2026-01-02") =>
@@ -156,4 +157,40 @@ test("a repeated photo of a still-Low zone is not new", () => {
   const first = restockingItems([shelf([low("Row 1", "a", "2026-01-02")])]);
   const again = restockingItems([shelf([low("Row 1", "a", "2026-01-09")])]);
   assert.deepEqual(newAlerts(alertSnapshot(first), again), []);
+});
+
+test("possible misplaced items are a problem, naming the zones", () => {
+  const shelves = [
+    shelf([zone("Top row", { misplaced: true }), zone("Bottom row")]),
+    shelf([zone("Row 1", { misplaced: true })], { id: "s2", name: "Tea" }),
+    shelf([zone("Row 1")], { id: "s3", name: "Jam" }),
+  ];
+  assert.deepEqual(problemItems(shelves), [
+    {
+      shelfId: "s1",
+      title: "Cereal",
+      label: "Possible misplaced items",
+      detail: "Top row",
+      href: "/shelves/s1#arrangement",
+    },
+    {
+      shelfId: "s2",
+      title: "Tea",
+      label: "Possible misplaced items",
+      detail: null,
+      href: "/shelves/s2#arrangement",
+    },
+  ]);
+});
+
+test("a shelf with a photo problem and misplaced items lists both", () => {
+  const items = problemItems([
+    shelf([zone("Row 1", { misplaced: true })], {
+      last_error: "Photo is too blurred.",
+    }),
+  ]);
+  assert.deepEqual(
+    items.map((item) => item.label),
+    ["Photo needs review", "Possible misplaced items"],
+  );
 });

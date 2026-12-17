@@ -15,6 +15,8 @@ export const SHELF_IMAGES = {
   empty: shelves("sh-01-reference.png"),
   low: shelves("sh-01-low.png"),
   full: shelves("sh-01-full.png"),
+  /** Full, with products swapped between places. */
+  misplaced: shelves("sh-01-misplaced.png"),
   /** 400x640 portrait: wrong framing for the 640x400 reference. */
   mismatchedFraming: shelves("mismatched.png"),
 } as const;

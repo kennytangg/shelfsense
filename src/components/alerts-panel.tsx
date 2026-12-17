@@ -86,9 +86,9 @@ export function AlertsPanel({ restocking, problems }: AlertsPanelProps) {
       {problems.length > 0 && (
         <div>
           <h3 className="text-muted-foreground">Problems</h3>
-          <ul className="divide-y" aria-label="Photo and setup problems">
+          <ul className="divide-y" aria-label="Problems">
             {problems.map((item) => (
-              <ProblemRow key={item.shelfId} item={item} />
+              <ProblemRow key={`${item.shelfId} ${item.label}`} item={item} />
             ))}
           </ul>
         </div>

@@ -2,9 +2,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { decode, detect, type RGB } from "../src/server/shelf-analysis";
+import {
+  comparePlacement,
+  decode,
+  detect,
+  type RGB,
+} from "../src/server/shelf-analysis";
 import { scaleThresholds } from "../src/server/stocked-thresholds";
-import { settingsSchema } from "../src/server/validation";
+import { placementSchema, settingsSchema } from "../src/server/validation";
 
 const W = 420,
   H = 566,
@@ -86,3 +91,56 @@ for (const [dx, dy] of nudges) {
     assert.equal(await read(fullScene, dx, dy), "Full");
   });
 }
+
+const SHELVES = "tests/fixtures/shelves/";
+const shelfRoi = { x: 0.05, y: 0.1, width: 0.9, height: 0.8 };
+/** The fixture moved by dx/dy pixels, edges filled by repeating the border. */
+async function shifted(file: string, dx: number, dy: number): Promise<RGB> {
+  const pad = 16;
+  const image = sharp(SHELVES + file);
+  const { width, height } = await image.metadata();
+  return decode(
+    await sharp(
+      await image
+        .extend({
+          top: pad,
+          bottom: pad,
+          left: pad,
+          right: pad,
+          extendWith: "copy",
+        })
+        .toBuffer(),
+    )
+      .extract({ left: pad + dx, top: pad + dy, width, height })
+      .png()
+      .toBuffer(),
+  );
+}
+
+for (const [dx, dy] of nudges)
+  test(`product arrangement is judged correctly with the camera moved ${dx},${dy}px`, async () => {
+    const empty = await shifted("sh-01-reference.png", 0, 0);
+    const arranged = await shifted("sh-01-full.png", 0, 0);
+    const base = settingsSchema.parse({});
+    const full = await detect(empty, arranged, shelfRoi, base);
+    const settings = settingsSchema.parse(
+      scaleThresholds(full.occupancy_ratio!),
+    );
+    const judge = async (file: string) => {
+      const photo = await shifted(file, dx, dy);
+      const stock = await detect(empty, photo, shelfRoi, settings);
+      return (
+        await comparePlacement(
+          empty,
+          arranged,
+          photo,
+          shelfRoi,
+          settings,
+          placementSchema.parse({}),
+          stock,
+        )
+      ).status;
+    };
+    assert.equal(await judge("sh-01-full.png"), "Matches reference");
+    assert.equal(await judge("sh-01-misplaced.png"), "Placement review");
+  });

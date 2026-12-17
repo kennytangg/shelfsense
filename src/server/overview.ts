@@ -21,6 +21,8 @@ function zoneSummary(zone: ZoneView) {
       zone.settings.stocked_coverage,
     ),
     checked_at: zone.current ? iso(zone.current.created_at) : null,
+    /** The latest check found products out of their arranged places (F10). */
+    misplaced: zone.current?.placement_result?.status === "Placement review",
     active_alert: alert
       ? {
           id: alert.id as string,

@@ -49,6 +49,17 @@ async function buildImages() {
   images.mismatched = await readFile(path("mismatched"));
   images.topLow = await compose([twoOnTop, bottomRow]);
   images.topFullOnly = await readFile(path("sh-01-low"));
+  // Top row's products in reverse order: everything present, nothing where it was.
+  const topRow = sharp(full).extract({
+    left: 30,
+    top: 51,
+    width: 576,
+    height: 142,
+  });
+  images.swapped = await compose([
+    { input: await topRow.clone().flop().toBuffer(), left: 30, top: 51 },
+    bottomRow,
+  ]);
   images.bottomDark = await compose([
     { input: await cut(30, 51, 576, 142), left: 30, top: 51 },
     black,
@@ -935,5 +946,42 @@ integration(
     } finally {
       delete process.env.ALERT_WEBHOOK_URL;
     }
+  },
+);
+
+integration(
+  "the overview flags zones whose products look out of place",
+  async () => {
+    const id = await twoRowShelf();
+    const form = new FormData();
+    form.append("file", blob("full"), "full.png");
+    form.append("calibration_version", "1");
+    assert.equal(
+      (
+        await request(`/shelves/${id}/placement`, {
+          method: "POST",
+          body: form,
+        })
+      ).status,
+      200,
+    );
+    const zonesOf = async () => {
+      const { shelves } = await (await request("/overview")).json();
+      const shelf = shelves.find((s: { id: string }) => s.id === id);
+      return shelf.zones.map((z: { name: string; misplaced: boolean }) => [
+        z.name,
+        z.misplaced,
+      ]);
+    };
+    await check(id, "full");
+    assert.deepEqual(await zonesOf(), [
+      ["Row 1", false],
+      ["Row 2", false],
+    ]);
+    await check(id, "swapped");
+    assert.deepEqual(await zonesOf(), [
+      ["Row 1", true],
+      ["Row 2", false],
+    ]);
   },
 );

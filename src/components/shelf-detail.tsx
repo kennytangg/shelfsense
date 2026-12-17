@@ -21,6 +21,7 @@ import { needsRestocking } from "./shelf-summary";
 import { ShelfHistory } from "./shelf-history";
 import { ShelfZones } from "./shelf-zones";
 import { ShelfComparison } from "./shelf-comparison";
+import { ShelfArrangement } from "./shelf-arrangement";
 
 const GENERIC_PHOTO_FAILURE =
   "The latest photo could not be checked. Retake it from the reference position with matching framing and lighting.";
@@ -160,6 +161,7 @@ export function ShelfDetail({
           </Card>
           <ShelfZones shelf={shelf} />
           <ShelfComparison shelfId={id} photoId={photoId} />
+          <ShelfArrangement shelf={shelf} />
           <ShelfHistory shelfId={id} />
         </>
       )}

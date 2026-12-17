@@ -138,6 +138,8 @@ export type OverviewZone = {
     first_detected_at: string;
     last_detected_at: string;
   } | null;
+  /** The latest check found products out of their arranged places. */
+  misplaced: boolean;
 };
 /** The fields that decide a shelf's badge, action and whether it has a problem. */
 export type ShelfSummaryFields = {

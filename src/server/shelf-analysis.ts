@@ -385,8 +385,10 @@ export async function comparePlacement(
       cv.cvtColor(out, out, cv.COLOR_RGB2Lab);
       return out;
     }
+    // Both photos are stocked, so they line up with each other far better than
+    // either does with the empty photo.
     const la = lab(expected),
-      lb = lab(current),
+      lb = lab(alignToReference(expected, current)),
       mismatch = new Uint8Array(shared.length);
     let changed = 0;
     const labA = la.data,

@@ -59,10 +59,27 @@ export function restockingItems(
     );
 }
 
+function misplacedItem(shelf: OverviewShelf): ProblemItem[] {
+  const zones = shelf.zones.filter((zone) => zone.misplaced);
+  if (!zones.length) return [];
+  return [
+    {
+      shelfId: shelf.id,
+      title: shelf.name,
+      label: "Possible misplaced items",
+      detail:
+        shelf.zones.length > 1
+          ? zones.map((zone) => zone.name).join(", ")
+          : null,
+      href: `/shelves/${shelf.id}#arrangement`,
+    },
+  ];
+}
+
 export function problemItems(shelves: readonly OverviewShelf[]): ProblemItem[] {
   return shelves.flatMap((shelf) => {
     const { exception, href } = shelfPresentation(shelf);
-    return exception
+    const photo: ProblemItem[] = exception
       ? [
           {
             shelfId: shelf.id,
@@ -73,6 +90,7 @@ export function problemItems(shelves: readonly OverviewShelf[]): ProblemItem[] {
           },
         ]
       : [];
+    return [...photo, ...misplacedItem(shelf)];
   });
 }
 
