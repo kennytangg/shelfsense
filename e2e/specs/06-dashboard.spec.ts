@@ -113,6 +113,15 @@ test.describe("Dashboard", () => {
       statusText("Low"),
     );
     await expect(card.getByText(/Checked /)).toBeVisible();
+    // F7: recent alerts are on the dashboard itself, newest first.
+    const recent = page.getByRole("region", { name: "Recent alerts" });
+    await expect(recent.getByRole("listitem")).toHaveText([
+      /Mango drinks.*Low/,
+      /Zebra snacks.*Empty/,
+    ]);
+    await expect(
+      recent.getByRole("link", { name: "View all" }),
+    ).toHaveAttribute("href", "/alerts");
     await page.goto("/alerts");
     const alerts = alertList(page).getByRole("listitem");
     await expect(alerts).toHaveCount(2);

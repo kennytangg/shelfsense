@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { date } from "./api-client";
 import { AlertToast } from "./alert-toast";
 import { problemItems, restockingItems } from "./dashboard-alerts";
+import { RecentAlerts } from "./recent-alerts";
 import { ShelfCard } from "./shelf-card";
 import { ShelvesSkeleton } from "./shelf-skeleton";
 import {
@@ -117,6 +118,7 @@ export function DashboardView({ status = "" }: { status?: string }) {
         <div className="mt-6">
           <div className="min-w-0 [&>ul:first-child]:mt-0">
             <StatusTiles counts={summary} status={status} />
+            <RecentAlerts shelves={shelves} now={query.dataUpdatedAt} />
             {summary.total >= SEARCH_MIN_SHELVES && (
               <input
                 type="search"

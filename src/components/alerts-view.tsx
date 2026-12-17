@@ -52,7 +52,7 @@ const CARDS: { id: AlertTab; label: string; hint: string; icon: LucideIcon }[] =
 const href = (tab: AlertTab) =>
   tab === "open" ? "/alerts" : `/alerts?show=${tab}`;
 
-function Row({ row, now }: { row: AlertRow; now: number }) {
+export function Row({ row, now }: { row: AlertRow; now: number }) {
   return (
     <li>
       <Link
