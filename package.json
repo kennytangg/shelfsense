@@ -26,7 +26,8 @@
     "test:browser": "node --import tsx scripts/browser-smoke.ts",
     "migrate:media": "node --conditions=react-server --import tsx scripts/migrate-media.ts",
     "storage:cleanup": "node --conditions=react-server --import tsx scripts/cleanup-storage.ts",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts"
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "sample-data": "node --conditions=react-server --import tsx scripts/sample-data.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.3.0",

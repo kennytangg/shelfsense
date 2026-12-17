@@ -1,38 +1,55 @@
 # ShelfSense
 
-A small prototype that estimates whether a shelf is **Full, Low or Empty** from a photo, and tracks restocking alerts. Built with Next.js 16, React 19 and PostgreSQL.
+ShelfSense is a prototype web app that checks from a photo whether a shelf is Full, Low or Empty, and creates an alert when it needs restocking. It is built with Next.js 16, React 19 and PostgreSQL.
 
-## What it does
+## How to use it
 
-1. Add a shelf and set it up with one photo of the empty shelf, then mark the shelf area.
-2. Upload a current photo of the same shelf to check stock.
-3. Read Full / Low / Empty. Shelves that need restocking raise an alert.
-4. After restocking, upload a new photo to confirm and clear the alert.
+1. Sign in and add a shelf.
+2. Upload a photo of the shelf while it is empty, then mark the area to monitor. This photo is stored in full, so take it with nobody in frame.
+3. Upload a current photo of the same shelf to check the stock. Only the monitored zones are kept from this photo.
+4. Read the result. A Low or Empty result opens a restocking alert.
+5. After restocking, upload a new photo. A Full result clears the alert.
+
+## Using the dashboard
+
+- The dashboard lists every shelf with its current status, most urgent first, and shows the time of the last analysis.
+- Click Empty, Low or Full at the top to show only those shelves.
+- New restocking alerts appear by themselves, so you don't need to refresh.
+- Open a shelf to upload a new photo, see its check history or compare it with the previous photo.
 
 ## How detection works
 
-- The current photo is aligned and compared with the empty reference photo.
-- Only the marked shelf area is looked at.
-- The share of that area that differs from the empty shelf gives the coverage, which maps to Full / Low / Empty.
-- There is no OCR and no AI model, just image comparison (Sharp + OpenCV/WASM).
+The app lines up the current photo with the empty shelf photo and measures how much of the marked area has changed. That coverage decides whether the shelf is Full, Low or Empty. It uses image comparison with Sharp and OpenCV/WASM, with no OCR and no AI model.
 
-## Run locally
+## How to run it locally
 
-Needs Node 24 and either Docker or your own PostgreSQL.
+You need Node.js 24 and Docker (or your own PostgreSQL database).
 
 ```sh
 npm install
 npm run dev
 ```
 
-`npm run dev` migrates the database and starts the app on the printed URL.
+Open the address printed in the terminal and sign in with username `prototype` and password `project123`. Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
 
-The app is for staff only, so it opens on a sign-in page. Locally it is `prototype` / `project123` (`npm run dev` and `npm start` print it). Set `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` to choose your own.
+Without `DATABASE_URL`, the app starts a local PostgreSQL database in Docker. To use your own database, copy `.env.example` to `.env` and set `DATABASE_URL`. Photos are saved in the `media/` folder.
 
-Photos from stock checks are stored cropped to the monitored zones. The empty reference photo is stored in full, so take it with nobody in frame.
-Without `DATABASE_URL` it starts a local Postgres in Docker. To use your own database, copy `.env.example` to `.env` and set `DATABASE_URL`. Photos are stored in `media/`.
+## Scheduled upload
 
-## Test
+The app can check new photos automatically from a folder, for example one that a camera saves into.
+
+1. Set up the shelf in the app first.
+2. While signed in, open `/api/shelves` in the browser and copy the shelf's `identifier`.
+3. Create a folder with a subfolder named after that identifier, such as `shelf-photos/<identifier>/`.
+4. With the app running, start the watcher in a second terminal:
+
+```sh
+npm run watch -- --folder shelf-photos --url http://127.0.0.1:3000 --interval 2
+```
+
+Any new JPEG or PNG saved in the subfolder is checked within a few seconds. `--interval` is how often it looks, in seconds. Change the port if the app printed a different one.
+
+## How to test it
 
 ```sh
 npm run typecheck
@@ -41,13 +58,15 @@ npm test
 npm run build
 ```
 
-`npm run eval:simulated` scores the detector on generated shelf photos (target 85%); `npm run eval` does the same on hand-counted retail photos once they are added.
+API tests are skipped unless `TEST_DATABASE_URL` points to a separate, empty database. `npm run test:browser` and `npm run test:e2e` run browser checks against a production build.
 
-API tests need a separate, empty Postgres in `TEST_DATABASE_URL` (they skip without it). `npm run test:browser` and `npm run test:e2e` run browser checks against a production build.
+`npm run sample-data` fills the app with 14 sample supermarket shelves for presentations (photos from `local-samples/store-photos/`, results set by hand); `npm run sample-data -- remove` takes them out again.
+
+`npm run eval:simulated` scores the detector on generated shelf photos (target 85%). `npm run eval` does the same on hand-counted retail photos once they are added.
 
 ## Deployment
 
-Hosted on Vercel with a Neon PostgreSQL database and a private Vercel Blob store. Environment variables (names only):
+The app is set up to deploy on Vercel with a Neon PostgreSQL database and private Vercel Blob storage. It needs these environment variables:
 
 - `DATABASE_URL`
 - `BLOB_READ_WRITE_TOKEN`
@@ -55,4 +74,4 @@ Hosted on Vercel with a Neon PostgreSQL database and a private Vercel Blob store
 - `OPERATOR_USERNAME`
 - `OPERATOR_PASSWORD`
 
-Run `npm run migrate` against the target database at release time; migrations do not run per request.
+Run `npm run migrate` against the target database when releasing. Migrations do not run per request.
