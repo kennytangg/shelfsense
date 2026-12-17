@@ -336,6 +336,42 @@ function alertEvent(shelf: Row, zones: Row[], item: ZoneResult): AlertEvent {
   };
 }
 
+/**
+ * Problems staff have not been told about yet: the first unreadable photo after a
+ * good one, and zones that just started looking misplaced. Call before publishing.
+ */
+async function issueEvents(
+  shelf: Row,
+  zones: Row[],
+  measured: ZoneResult[],
+  c: Connection,
+): Promise<AlertEvent[]> {
+  const events: AlertEvent[] = [];
+  const unreadable = measured.some((m) => m.result.outcome !== "Valid");
+  if (unreadable && !shelf.last_error)
+    events.push({
+      shelfId: shelf.id,
+      title: shelf.name,
+      issue: "the latest photo could not be checked",
+    });
+  for (const item of measured) {
+    if (item.placement?.status !== "Placement review") continue;
+    const [previous] = await query(
+      "SELECT a.placement_result FROM analyses a JOIN zones z ON z.latest_valid_analysis_id=a.id WHERE z.id=$1",
+      [item.zone.id],
+      c,
+    );
+    if (previous?.placement_result?.status === "Placement review") continue;
+    events.push({
+      shelfId: shelf.id,
+      title:
+        zones.length > 1 ? `${shelf.name} · ${item.zone.name}` : shelf.name,
+      issue: "possible misplaced items",
+    });
+  }
+  return events;
+}
+
 export async function analyze(
   id: string,
   image: RGB,
@@ -387,7 +423,7 @@ export async function analyzeWithStatus(
         await insert("image_assets", input, c);
         const createdAt = options.timestamp ?? new Date();
         const ids: string[] = [];
-        const alerts: AlertEvent[] = [];
+        const alerts = await issueEvents(locked, zones, measured, c);
         for (const [i, item] of measured.entries()) {
           const saved = await insertZoneAnalysis(
             shelf,

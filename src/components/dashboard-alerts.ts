@@ -71,7 +71,7 @@ function misplacedItem(shelf: OverviewShelf): ProblemItem[] {
         shelf.zones.length > 1
           ? zones.map((zone) => zone.name).join(", ")
           : null,
-      href: `/shelves/${shelf.id}#arrangement`,
+      href: `/shelves/${shelf.id}?arrangement=1`,
     },
   ];
 }
@@ -116,4 +116,21 @@ export function newAlerts(
     const before = previous.get(item.alertId);
     return !before || (before === "Low" && item.severity === "Empty");
   });
+}
+
+const problemKey = (item: ProblemItem) => `${item.shelfId}:${item.label}`;
+
+export function problemKeys(
+  items: readonly ProblemItem[],
+): ReadonlySet<string> {
+  return new Set(items.map(problemKey));
+}
+
+/** Problems that appeared since `previous`. Nothing is new on first load. */
+export function newProblems(
+  previous: ReadonlySet<string> | null,
+  items: readonly ProblemItem[],
+): ProblemItem[] {
+  if (!previous) return [];
+  return items.filter((item) => !previous.has(problemKey(item)));
 }

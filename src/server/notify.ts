@@ -1,20 +1,24 @@
-/** F9: tells staff outside the app when a restocking alert opens or gets worse. */
+/** F9: tells staff outside the app when a shelf needs restocking or has a new issue. */
 import "server-only";
 
-export interface AlertEvent {
+export type AlertEvent = {
   shelfId: string;
-  /** "Shelf" or "Shelf · Zone" when the shelf has several zones. */
+  /** "Shelf" or "Shelf · Zone" when the event is about one of several zones. */
   title: string;
-  severity: "Low" | "Empty";
-  percentOfFull: number | null;
-}
+} & (
+  | { severity: "Low" | "Empty"; percentOfFull: number | null }
+  | { issue: string }
+);
 
 const TIMEOUT_MS = 5000;
 
 export function alertMessage(event: AlertEvent, origin: string): string {
+  const link = `${origin}/shelves/${event.shelfId}`;
+  if ("issue" in event)
+    return `ShelfSense: ${event.title}: ${event.issue}. ${link}`;
   const level =
     event.percentOfFull === null ? "" : ` (${event.percentOfFull}% of full)`;
-  return `ShelfSense: ${event.title} is ${event.severity}${level}. ${origin}/shelves/${event.shelfId}`;
+  return `ShelfSense: ${event.title} is ${event.severity}${level}. ${link}`;
 }
 
 /** Plain https, or http on this machine for local testing. */

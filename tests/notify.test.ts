@@ -58,3 +58,13 @@ test("a plain-http webhook on another machine is refused", async (t) => {
   });
   assert.equal(calls.length, 0);
 });
+
+test("an issue message says what is wrong and links to the shelf", () => {
+  assert.equal(
+    alertMessage(
+      { shelfId: "abc", title: "Cereal", issue: "possible misplaced items" },
+      "https://shop.example",
+    ),
+    "ShelfSense: Cereal: possible misplaced items. https://shop.example/shelves/abc",
+  );
+});

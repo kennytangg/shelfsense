@@ -1,3 +1,4 @@
+import { newProblems, problemKeys } from "../src/components/dashboard-alerts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OverviewShelf, OverviewZone } from "../src/components/api-client";
@@ -171,14 +172,14 @@ test("possible misplaced items are a problem, naming the zones", () => {
       title: "Cereal",
       label: "Possible misplaced items",
       detail: "Top row",
-      href: "/shelves/s1#arrangement",
+      href: "/shelves/s1?arrangement=1",
     },
     {
       shelfId: "s2",
       title: "Tea",
       label: "Possible misplaced items",
       detail: null,
-      href: "/shelves/s2#arrangement",
+      href: "/shelves/s2?arrangement=1",
     },
   ]);
 });
@@ -193,4 +194,19 @@ test("a shelf with a photo problem and misplaced items lists both", () => {
     items.map((item) => item.label),
     ["Photo needs review", "Possible misplaced items"],
   );
+});
+
+test("only problems that appeared since the last update are new", () => {
+  const review = {
+    shelfId: "a",
+    title: "Cereal",
+    label: "Photo needs review",
+    detail: null,
+    href: "/shelves/a/check",
+  };
+  const misplaced = { ...review, label: "Possible misplaced items" };
+  assert.deepEqual(newProblems(null, [review]), []);
+  assert.deepEqual(newProblems(problemKeys([review]), [review, misplaced]), [
+    misplaced,
+  ]);
 });

@@ -15,6 +15,7 @@ import {
 import { LoadError, Notice } from "./shelf-ui";
 import { Button } from "./ui/button";
 import { useNewAlerts } from "./use-new-alerts";
+import { useNewProblems } from "./use-new-problems";
 import { useOverview } from "./use-overview";
 
 /** Search only earns its space once the list is long enough to scan slowly. */
@@ -67,6 +68,10 @@ export function DashboardView({ status = "" }: { status?: string }) {
   const restocking = useMemo(() => restockingItems(shelves), [shelves]);
   const problems = useMemo(() => problemItems(shelves), [shelves]);
   const { fresh, dismiss } = useNewAlerts(restocking, loaded);
+  const { fresh: freshProblems, dismiss: dismissProblems } = useNewProblems(
+    problems,
+    loaded,
+  );
   useScrollToAlerts(loaded);
   const highlighted = new Set(fresh.map((item) => item.zoneId));
   const summary = summarizeShelves(shelves);
@@ -153,7 +158,14 @@ export function DashboardView({ status = "" }: { status?: string }) {
           </div>
         </div>
       )}
-      <AlertToast items={fresh} onDismiss={dismiss} />
+      <AlertToast
+        items={fresh}
+        problems={freshProblems}
+        onDismiss={() => {
+          dismiss();
+          dismissProblems();
+        }}
+      />
     </>
   );
 }
