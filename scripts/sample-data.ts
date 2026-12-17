@@ -73,37 +73,37 @@ export const SAMPLE_SHELVES: readonly SampleShelf[] = [
     photo: "rice",
     name: "Rice",
     location: "Aisle 13",
-    zones: [empty(3, 2), empty(6, 5), low(21, 9), full(74)],
+    zones: [empty(3, 2)],
   },
   {
     photo: "canned-soup",
     name: "Canned soup",
     location: "Aisle 22",
-    zones: [empty(5, 3), low(17, 27), full(68)],
+    zones: [empty(5, 3)],
   },
   {
     photo: "dry-goods",
     name: "Dry goods",
     location: "Aisle 7",
-    zones: [empty(2, 1), full(81)],
+    zones: [empty(2, 1)],
   },
   {
     photo: "household",
     name: "Household",
     location: "Aisle 12",
-    zones: [empty(8, 50), full(63)],
+    zones: [empty(8, 50)],
   },
   {
     photo: "tissue",
     name: "Tissue",
     location: "Aisle 14",
-    zones: [low(26, 6), full(77)],
+    zones: [low(26, 6)],
   },
   {
     photo: "dairy",
     name: "Dairy",
     location: "Aisle 2",
-    zones: [low(19, 4), full(71)],
+    zones: [low(19, 4)],
   },
   {
     photo: "sauces",
@@ -186,7 +186,7 @@ async function insertZone(
     {
       id,
       shelf_id: ids.shelf,
-      name: `Level ${position + 1}`,
+      name: `Row ${position + 1}`,
       position,
       roi: { x: 0, y: position / count, width: 1, height: 1 / count },
       settings: settingsSchema.parse({
