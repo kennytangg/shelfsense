@@ -36,7 +36,8 @@ export async function resetDemo() {
     await c.query("SELECT pg_advisory_xact_lock(762410)");
     const keys: string[] = [];
     const shelves = await query(
-      "SELECT * FROM shelves WHERE demo=true FOR UPDATE",
+      // Presentation sample shelves are removed only by `npm run sample-data -- remove`.
+      "SELECT * FROM shelves WHERE demo=true AND identifier NOT LIKE 'sample-%' FOR UPDATE",
       [],
       c,
     );

@@ -625,6 +625,14 @@ integration(
       },
       true,
     );
+    const sampleShelf = await service.createShelf(
+      {
+        identifier: "sample-" + randomUUID().slice(0, 8),
+        name: "Presentation sample shelf",
+        location: "Aisle 1",
+      },
+      true,
+    );
     const userShelfId = await create();
     const reference = await decode(images.reference);
     const low = await decode(images.low);
@@ -657,6 +665,11 @@ integration(
     assert.ok(pureKeys.length > 0);
     assert.ok(preservedKeys.length > 0);
     await resetDemo();
+    assert.equal(
+      (await request(`/shelves/${sampleShelf.id}`)).status,
+      200,
+      "presentation sample shelves belong to `npm run sample-data`",
+    );
     assert.equal((await request(`/shelves/${emptyDemo.id}`)).status, 404);
     assert.equal((await request(`/shelves/${pureDemo.id}`)).status, 404);
     assert.equal(
