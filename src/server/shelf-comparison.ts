@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { query, type Row } from "./database";
 import { readImage } from "./storage";
 import { diffMasks } from "./mask-diff";
+import { itemBoxes } from "./item-boxes";
 import { getShelf } from "./shelves";
 import { percentOfFull } from "./stocked-thresholds";
 import { HttpError } from "./validation";
@@ -158,4 +159,32 @@ export async function renderZoneDiff(
   })
     .png()
     .toBuffer();
+}
+
+/**
+ * Where stock was detected in the shelf's latest readable photo, as rectangles in
+ * fractions of that stored photo.
+ */
+export async function detectedItems(shelfId: string) {
+  const shelf = await getShelf(shelfId);
+  const id = await latestReadablePhoto(shelf);
+  if (!id) return { photo_id: null, boxes: [] };
+  const analyses = await query(
+    "SELECT * FROM analyses WHERE shelf_id=$1 AND input_image_id=$2 AND outcome='Valid'",
+    [shelfId, id],
+  );
+  const zones = await Promise.all(
+    analyses.map(async (analysis) => {
+      const roi = roiInStoredPhoto(analysis);
+      if (!roi || !analysis.mask_image_id) return [];
+      const { data, info } = await loadMask(analysis.mask_image_id);
+      return itemBoxes(data, info.width, info.height).map((box) => ({
+        x: roi.x + box.x * roi.width,
+        y: roi.y + box.y * roi.height,
+        width: box.width * roi.width,
+        height: box.height * roi.height,
+      }));
+    }),
+  );
+  return { photo_id: id, boxes: zones.flat() };
 }

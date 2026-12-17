@@ -6,7 +6,11 @@ import { after } from "next/server";
 import * as service from "./shelves";
 import * as setup from "./shelf-setup";
 import { overview } from "./overview";
-import { compareShelfPhoto, renderZoneDiff } from "./shelf-comparison";
+import {
+  compareShelfPhoto,
+  detectedItems,
+  renderZoneDiff,
+} from "./shelf-comparison";
 import { analyzeWithStatus } from "./shelf-checks";
 import { sendAlerts } from "./notify";
 import { query } from "./database";
@@ -268,6 +272,8 @@ async function dispatch(request: Request) {
           return json(
             await compareShelfPhoto(id, url.searchParams.get("photo")),
           );
+        if (op === "items" && method === "GET")
+          return json(await detectedItems(id));
         if (op === "diff" && method === "GET")
           return new Response(
             new Uint8Array(
