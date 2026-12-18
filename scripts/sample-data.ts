@@ -4,8 +4,8 @@
  *   npm run sample-data             add them (replaces earlier sample shelves)
  *   npm run sample-data -- remove   take them out again
  *
- * The photos are real; the Empty/Low/Full results are written by hand and were not
- * measured by the detector. Sample shelves are marked `demo` and labelled in the UI.
+ * The photos are real; the Empty/Low/Full results, and the item boxes in
+ * sample-boxes.json, are written by hand and were not measured by the detector. Sample shelves are marked `demo` and labelled in the UI.
  * Your own shelves are never touched. A database that is not on this machine is
  * refused unless the command also gets --remote.
  */
@@ -28,7 +28,9 @@ import {
 import { activeStore, deleteShelfRecords } from "../src/server/shelves";
 import { scaleThresholds } from "../src/server/stocked-thresholds";
 import { cleanup, writeAsset } from "../src/server/storage";
-import { settingsSchema } from "../src/server/validation";
+import { settingsSchema, type ROI } from "../src/server/validation";
+import MARKED from "./sample-boxes.json";
+import { boxesInZone, type Marked } from "./sample-boxes";
 
 const FOLDER = "local-samples/store-photos";
 const PREFIX = "sample-";
@@ -43,6 +45,8 @@ interface SampleZone {
   hours?: number;
   /** A Full zone that had an alert until it was restocked. */
   resolved?: "Low" | "Empty";
+  /** Where the zone is in the photo, and its name; by default the shelf's rows. */
+  area?: { name: string; roi: ROI };
 }
 interface SampleShelf {
   photo: string;
@@ -68,48 +72,56 @@ const restocked = (
   hours: number,
 ): SampleZone => ({ level: "Full", percent, resolved, hours });
 
+/** The wine bays on the left of the aisle photo, and the snack shelves on the right. */
+const WINE = { x: 0, y: 0, width: 0.45, height: 1 };
+const SNACKS = { x: 0.6, y: 0, width: 0.4, height: 1 };
+
+/** Percentages are estimated from how much of each photo's shelf space holds stock. */
 export const SAMPLE_SHELVES: readonly SampleShelf[] = [
   {
     photo: "rice",
     name: "Rice",
     location: "Aisle 13",
-    zones: [empty(3, 2)],
+    zones: [empty(4, 2)],
   },
   {
     photo: "canned-soup",
     name: "Canned soup",
     location: "Aisle 22",
-    zones: [empty(5, 3)],
+    zones: [empty(2, 3)],
   },
   {
     photo: "dry-goods",
     name: "Dry goods",
     location: "Aisle 7",
-    zones: [empty(2, 1)],
+    zones: [empty(6, 1)],
   },
   {
     photo: "household",
     name: "Household",
     location: "Aisle 12",
-    zones: [empty(8, 50)],
+    zones: [empty(9, 50)],
   },
   {
     photo: "tissue",
     name: "Tissue",
     location: "Aisle 14",
-    zones: [low(26, 6)],
+    zones: [low(28, 6)],
   },
   {
     photo: "dairy",
     name: "Dairy",
     location: "Aisle 2",
-    zones: [low(19, 4)],
+    zones: [restocked(86, "Low", 4)],
   },
   {
     photo: "sauces",
-    name: "Sauces",
+    name: "Wine and snacks",
     location: "Aisle 9",
-    zones: [low(28, 30)],
+    zones: [
+      { ...full(94), area: { name: "Wine", roi: WINE } },
+      { ...low(13, 30), area: { name: "Snacks", roi: SNACKS } },
+    ],
   },
   {
     photo: "bottled-water",
@@ -121,28 +133,28 @@ export const SAMPLE_SHELVES: readonly SampleShelf[] = [
     photo: "instant-noodles",
     name: "Instant noodles",
     location: "Aisle 7",
-    zones: [restocked(91, "Low", 26)],
+    zones: [restocked(94, "Low", 26)],
   },
   {
     photo: "cereal",
     name: "Cereal",
     location: "Aisle 6",
-    zones: [restocked(88, "Empty", 52)],
+    zones: [restocked(78, "Empty", 52)],
   },
   {
     photo: "soft-drinks",
     name: "Soft drinks",
     location: "Aisle 4",
-    zones: [full(98)],
+    zones: [full(97)],
   },
   {
     photo: "cooking-oil",
     name: "Cooking oil",
     location: "Aisle 8",
-    zones: [full(84)],
+    zones: [full(95)],
   },
-  { photo: "chips", name: "Chips", location: "Aisle 5", zones: [full(93)] },
-  { photo: "grains", name: "Grains", location: "Aisle 7", zones: [full(79)] },
+  { photo: "chips", name: "Chips", location: "Aisle 5", zones: [full(97)] },
+  { photo: "grains", name: "Grains", location: "Aisle 7", zones: [full(92)] },
 ];
 
 async function remove(): Promise<number> {
@@ -177,18 +189,25 @@ async function insertZone(
   position: number,
   count: number,
   now: Date,
+  marked: Marked,
 ) {
   const id = randomUUID(),
     analysis = randomUUID();
   const at = new Date(now.getTime() - (zone.hours ?? 1) * HOUR);
+  const roi = zone.area?.roi ?? {
+    x: 0,
+    y: position / count,
+    width: 1,
+    height: 1 / count,
+  };
   await insert(
     "zones",
     {
       id,
       shelf_id: ids.shelf,
-      name: `Row ${position + 1}`,
+      name: zone.area?.name ?? `Row ${position + 1}`,
       position,
-      roi: { x: 0, y: position / count, width: 1, height: 1 / count },
+      roi,
       settings: settingsSchema.parse({
         ...scaleThresholds(FULL_COVERAGE),
         stocked_algorithm: ALGORITHM_VERSION,
@@ -212,7 +231,7 @@ async function insertZone(
       warnings: JSON.stringify([]),
       algorithm_version: "sample-data",
       calibration_version: 1,
-      snapshot: {},
+      snapshot: { roi, item_boxes: boxesInZone(marked, roi) },
       duration_ms: 0,
       created_at: at,
     },
@@ -277,7 +296,15 @@ async function addShelf(sample: SampleShelf, image: RGB) {
       await update("shelves", shelf, { reference_image_id: reference.id }, c);
       const ids = { shelf, reference: reference.id, input: input.id };
       for (const [position, zone] of sample.zones.entries())
-        await insertZone(c, ids, zone, position, sample.zones.length, now);
+        await insertZone(
+          c,
+          ids,
+          zone,
+          position,
+          sample.zones.length,
+          now,
+          (MARKED as Record<string, Marked>)[sample.photo],
+        );
     });
   } catch (error) {
     await cleanup(created);

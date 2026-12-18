@@ -9,7 +9,11 @@ import { loadReference } from "./reference-images";
 import type { ROI } from "./validation";
 import { getShelf } from "./shelves";
 import { percentOfFull } from "./stocked-thresholds";
-import { HttpError } from "./validation";
+import { HttpError, roiSchema } from "./validation";
+import { z } from "zod";
+
+/** Boxes marked by hand on a sample shelf's reading, in fractions of its zone. */
+const markedBoxes = z.array(roiSchema);
 
 const NO_EARLIER_PHOTO = "No earlier photo with this setup to compare yet.";
 const ZONE_NOT_CHECKED = "This zone could not be checked in this photo.";
@@ -220,25 +224,35 @@ async function zoneDetail(
   return { empty, photo };
 }
 
+/** What the detector found in a zone, as boxes in fractions of the zone. */
+async function maskBoxes(analysis: Row, roi: ROI) {
+  if (!analysis.mask_image_id) return [];
+  const { data, info } = await loadMask(analysis.mask_image_id);
+  const detail = await zoneDetail(analysis, roi, info);
+  return itemBoxes(data, info.width, info.height, detail);
+}
+
 /**
  * Where stock was detected in the shelf's latest readable photo, as rectangles in
- * fractions of that stored photo.
+ * fractions of that stored photo. Sample shelves carry boxes marked by hand.
  */
 export async function detectedItems(shelfId: string) {
   const shelf = await getShelf(shelfId);
   const id = await latestReadablePhoto(shelf);
-  if (!id) return { photo_id: null, boxes: [] };
+  if (!id) return { photo_id: null, boxes: [], marked_by_hand: false };
   const analyses = await query(
     "SELECT * FROM analyses WHERE shelf_id=$1 AND input_image_id=$2 AND outcome='Valid'",
     [shelfId, id],
   );
+  const marked = analyses.some((analysis) => analysis.snapshot?.item_boxes);
   const zones = await Promise.all(
     analyses.map(async (analysis) => {
       const roi = roiInStoredPhoto(analysis);
-      if (!roi || !analysis.mask_image_id) return [];
-      const { data, info } = await loadMask(analysis.mask_image_id);
-      const detail = await zoneDetail(analysis, roi, info);
-      return itemBoxes(data, info.width, info.height, detail).map((box) => ({
+      if (!roi) return [];
+      const boxes = analysis.snapshot?.item_boxes
+        ? markedBoxes.parse(analysis.snapshot.item_boxes)
+        : await maskBoxes(analysis, roi);
+      return boxes.map((box) => ({
         x: roi.x + box.x * roi.width,
         y: roi.y + box.y * roi.height,
         width: box.width * roi.width,
@@ -246,5 +260,5 @@ export async function detectedItems(shelfId: string) {
       }));
     }),
   );
-  return { photo_id: id, boxes: zones.flat() };
+  return { photo_id: id, boxes: zones.flat(), marked_by_hand: marked };
 }

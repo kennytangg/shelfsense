@@ -157,6 +157,25 @@ integration(
   },
 );
 integration(
+  "detected items use boxes marked by hand when a reading has them",
+  async () => {
+    const id = await create();
+    await calibrate(id);
+    await upload(id, "full");
+    const measured = await (await request(`/shelves/${id}/items`)).json();
+    assert.equal(measured.marked_by_hand, false);
+    const box = { x: 0.25, y: 0.5, width: 0.5, height: 0.25 };
+    await db.query(
+      `UPDATE analyses SET snapshot = snapshot || $2::jsonb WHERE shelf_id=$1`,
+      [id, JSON.stringify({ item_boxes: [box] })],
+    );
+    const marked = await (await request(`/shelves/${id}/items`)).json();
+    assert.equal(marked.marked_by_hand, true);
+    assert.equal(marked.photo_id, measured.photo_id);
+    assert.equal(marked.boxes.length, 1);
+  },
+);
+integration(
   "complete restocking lifecycle preserves measured stock until a new photo",
   async () => {
     const id = await create();

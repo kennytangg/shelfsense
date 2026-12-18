@@ -3,12 +3,18 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Asset, type ROI } from "./api-client";
 
-type DetectedItems = { photo_id: string | null; boxes: ROI[] };
+type DetectedItems = {
+  photo_id: string | null;
+  boxes: ROI[];
+  marked_by_hand: boolean;
+};
 
 function caption(data: DetectedItems | undefined, isError: boolean) {
   if (isError) return "Could not load the detected items. Try again.";
   if (!data) return "Finding items…";
   if (!data.boxes.length) return "No items detected in this photo.";
+  if (data.marked_by_hand)
+    return "Sample shelf: each box is one item, marked by hand.";
   return "Each box is a separate patch of stock. Items that touch share a box.";
 }
 
