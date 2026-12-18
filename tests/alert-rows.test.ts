@@ -53,21 +53,8 @@ const shelves = [
   }),
   shelf("c", [zone("c1", "Full")], { setup_outdated: true }),
 ];
-const resolved = [
-  {
-    id: "old",
-    shelf_id: "b",
-    shelf_name: "Shelf b",
-    zone_name: "Level 2",
-    location: "Aisle b",
-    severity: "Low",
-    resolved_at: "2026-12-15T10:00:00Z",
-    last_detected_at: "2026-12-14T10:00:00Z",
-  },
-];
-
 test("open lists Empty before Low and links each row to its shelf", () => {
-  const { open } = alertRows(shelves, resolved);
+  const { open } = alertRows(shelves);
   assert.deepEqual(
     open.map((row) => [row.title, row.badge, row.href]),
     [
@@ -81,7 +68,7 @@ test("open lists Empty before Low and links each row to its shelf", () => {
 });
 
 test("empty and low split the open rows", () => {
-  const rows = alertRows(shelves, resolved);
+  const rows = alertRows(shelves);
   assert.deepEqual(
     rows.empty.map((row) => row.badge),
     ["Empty"],
@@ -93,18 +80,11 @@ test("empty and low split the open rows", () => {
 });
 
 test("review holds problems that are not stock levels", () => {
-  const { review } = alertRows(shelves, resolved);
+  const { review } = alertRows(shelves);
   assert.deepEqual(
     review.map((row) => [row.title, row.note, row.href]),
     [["Shelf c", "Setup needs updating", "/shelves/c/setup"]],
   );
-});
-
-test("resolved rows are dated by when they were resolved", () => {
-  const [row] = alertRows(shelves, resolved).resolved;
-  assert.equal(row.title, "Shelf b · Level 2");
-  assert.equal(row.at, "2026-12-15T10:00:00Z");
-  assert.equal(row.href, "/shelves/b");
 });
 
 test("age is short and never negative", () => {

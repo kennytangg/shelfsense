@@ -1,21 +1,13 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
-  CheckCircle2,
   ChevronRight,
   CircleAlert,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import {
-  age,
-  alertRows,
-  type AlertRow,
-  type ResolvedAlert,
-} from "./alert-rows";
-import { api } from "./api-client";
+import { age, alertRows, type AlertRow } from "./alert-rows";
 import type { AlertTab } from "./alert-rows";
 import { ShelvesSkeleton } from "./shelf-skeleton";
 import { LoadError, Notice, Status } from "./shelf-ui";
@@ -27,7 +19,6 @@ const TABS = [
   { id: "open", label: "Open", empty: "No shelves need restocking." },
   { id: "empty", label: "Empty", empty: "No shelves are empty." },
   { id: "low", label: "Low stock", empty: "No shelves are low on stock." },
-  { id: "resolved", label: "Resolved", empty: "No alerts resolved yet." },
   { id: "review", label: "Needs review", empty: "Nothing needs review." },
 ] as const;
 
@@ -40,12 +31,6 @@ const CARDS: { id: AlertTab; label: string; hint: string; icon: LucideIcon }[] =
       label: "Low stock",
       hint: "Restock soon",
       icon: TriangleAlert,
-    },
-    {
-      id: "resolved",
-      label: "Resolved",
-      hint: "Closed by a photo",
-      icon: CheckCircle2,
     },
   ];
 
@@ -129,13 +114,8 @@ function AlertList({
 
 export function AlertsView({ tab }: { tab: AlertTab }) {
   const overview = useOverview({ live: true });
-  const resolved = useQuery({
-    queryKey: ["alerts", "Resolved"],
-    queryFn: () => api<ResolvedAlert[]>("/alerts?state=Resolved"),
-    refetchInterval: 5000,
-  });
-  const failed = overview.error ?? resolved.error;
-  const loaded = !!overview.data && !!resolved.data;
+  const failed = overview.error;
+  const loaded = !!overview.data;
   return (
     <>
       <h1 className="text-[1.75rem] leading-tight tracking-tight">Alerts</h1>
@@ -153,17 +133,14 @@ export function AlertsView({ tab }: { tab: AlertTab }) {
         <LoadError
           what="alerts"
           error={failed}
-          onRetry={() => {
-            overview.refetch();
-            resolved.refetch();
-          }}
+          onRetry={() => overview.refetch()}
         />
       )}
       {loaded && (
         <Loaded
           tab={tab}
-          rows={alertRows(overview.data.shelves, resolved.data)}
-          now={Math.max(overview.dataUpdatedAt, resolved.dataUpdatedAt)}
+          rows={alertRows(overview.data.shelves)}
+          now={overview.dataUpdatedAt}
         />
       )}
     </>
@@ -183,13 +160,12 @@ function Loaded({
     open: rows.open.length,
     empty: rows.empty.length,
     low: rows.low.length,
-    resolved: rows.resolved.length,
     review: rows.review.length,
   };
   return (
     <>
       <ul
-        className="my-6 grid grid-cols-2 gap-3 xl:grid-cols-4"
+        className="my-6 grid grid-cols-1 gap-3 sm:grid-cols-3"
         aria-label="Alert summary"
       >
         {CARDS.map(({ id, label, hint, icon: Icon }) => (

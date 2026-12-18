@@ -16,7 +16,7 @@ The menu has three pages: **Shelves**, **Alerts** and **Help**.
 
 - **Shelves** is the dashboard. It shows how many shelves are Empty, Low and Full, the three most recent alerts, the time of the last analysis, and every shelf with the most urgent first.
 - Click Empty, Low or Full at the top to show only those shelves.
-- **Alerts** lists every shelf area that needs restocking. The tabs filter it by Empty or Low stock, show alerts that have been resolved, and show shelves that need review (an unreadable photo, an outdated setup or possible misplaced items).
+- **Alerts** lists every shelf area that needs restocking. The tabs filter it by Empty or Low stock and show shelves that need review (an unreadable photo, an outdated setup or possible misplaced items).
 - New alerts appear by themselves, so you don't need to refresh.
 - Open a shelf to upload a new photo, see its check history or compare it with the previous photo.
 

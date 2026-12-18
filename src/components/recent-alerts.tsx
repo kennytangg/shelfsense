@@ -14,7 +14,7 @@ interface RecentAlertsProps {
 
 /** The newest open alerts, on the dashboard. The full list is on the Alerts page. */
 export function RecentAlerts({ shelves, now }: RecentAlertsProps) {
-  const newest = alertRows(shelves, [])
+  const newest = alertRows(shelves)
     .open.toSorted((a, b) => Date.parse(b.at ?? "") - Date.parse(a.at ?? ""))
     .slice(0, SHOWN);
   return (
