@@ -68,3 +68,43 @@ test("a small product with its own detail is still outlined", () => {
   const { data, empty, photo, size } = scene(true);
   assert.equal(itemBoxes(data, size, size, { empty, photo }).length, 2);
 });
+
+/** Fills a rectangle of a `size`-wide mask with stock. */
+function fill(
+  data: Uint8Array,
+  size: number,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+) {
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) data[y * size + x] = 255;
+}
+
+test("slivers of stock side by side on one row share a box", () => {
+  const size = 200,
+    data = new Uint8Array(size * size);
+  // Five thin slivers, each below the size of an item, with gaps between them.
+  for (const x of [50, 60, 70, 80, 90]) fill(data, size, x, x + 3, 40, 70);
+  assert.deepEqual(itemBoxes(data, size, size), [
+    { x: 0.25, y: 0.2, width: 0.215, height: 0.15 },
+  ]);
+});
+
+test("items close together keep their own boxes", () => {
+  const size = 200,
+    data = new Uint8Array(size * size);
+  fill(data, size, 20, 60, 100, 160);
+  fill(data, size, 63, 103, 100, 160);
+  // A sliver between the two items must not bridge them.
+  fill(data, size, 61, 62, 120, 140);
+  assert.equal(itemBoxes(data, size, size).length, 2);
+});
+
+test("slivers on different rows are not joined", () => {
+  const size = 200,
+    data = new Uint8Array(size * size);
+  for (const y of [20, 60, 100, 140]) fill(data, size, 50, 53, y, y + 30);
+  assert.deepEqual(itemBoxes(data, size, size), []);
+});
